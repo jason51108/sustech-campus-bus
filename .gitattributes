@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+app/src/main/assets/*.json linguist-generated
+app/src/main/assets/leaflet.* linguist-vendored

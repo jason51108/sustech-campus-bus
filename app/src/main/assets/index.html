@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://buseta.sustcra.com">
+<title>南科校巴</title><link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182639;font:15px system-ui;background:#edf4fc;--blue:#1265fb;--shadow:0 3px 14px #142f5626}button,input{font:inherit;color:inherit;border:none;outline:none;background:white}button{border-radius:14px;padding:10px 15px;font-weight:600}button:active{opacity:.65}#map{position:absolute;inset:0 0 155px;background:#e4eee9;bottom:155px;top:0;left:0;right:0}.leaflet-tile-pane{filter:saturate(.58) brightness(1.03)}.leaflet-control-attribution{font-size:10px}
+header,aside,footer,#results,#tip{position:absolute;z-index:1000}header{top:14px;left:13px;right:13px}section,nav,.row{display:flex;align-items:center;gap:8px}section,#results,aside button,nav button,footer,#tip{box-shadow:var(--shadow)}section{background:white;border-radius:17px;padding:5px 7px 5px 13px}input{flex:1;width:0;padding:9px 0}section button,.light{background:#edf4ff;color:var(--blue);font-size:14px}nav{margin-top:11px;gap:6px}nav button{padding:9px 0;flex:1;border-radius:24px;font-size:14px}nav .on,.primary{background:var(--blue);color:white}#results{background:white;top:56px;width:100%;max-height:42vh;overflow:auto;border-radius:14px}#results button,.item{display:block;text-align:left;width:100%;border-bottom:1px solid #edf1f6;border-radius:0;padding:13px 4px}#results button{padding-left:16px}aside{right:12px;bottom:186px;display:grid;gap:7px}aside button{padding:8px;width:42px;height:42px;font-size:21px}footer{bottom:0;left:0;right:0;min-height:155px;max-height:48vh;background:white;border-radius:23px 23px 0 0;padding:9px 18px 16px;overflow:auto}footer:before{content:"";display:block;margin:0 auto 11px;background:#e1e6ec;width:36px;height:4px;border-radius:5px}.row{justify-content:space-between}strong{font-size:19px}small{display:block;font-size:12px;font-weight:400;color:#637188;margin:5px 0;line-height:1.5}b{color:var(--blue)}.badge{color:white;font:bold 13px system-ui;padding:4px 9px;border-radius:8px;white-space:nowrap}.vehicle{display:flex;width:53px;height:32px;align-items:center;justify-content:center;gap:3px;color:white;border:2px solid white;border-radius:13px;box-shadow:0 2px 6px #142f5666;font:bold 14px system-ui}.label{white-space:nowrap;font:bold 12px system-ui;color:#38475a;text-shadow:0 0 3px white,1px 1px white,-1px -1px white;background:#ffffffce;border-radius:5px;padding:1px 4px}#tip{top:124px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#263950ed;color:white;padding:7px 12px;font-size:12px;border-radius:18px}#tip:empty{display:none}a{color:#60718b}#actions{margin-top:11px}#actions button{flex:1;font-size:14px;padding:11px 3px}
+</style>
+<link rel="stylesheet" href="board.css">
+<body class="onBoard">
+<div id="mapView">
+ <div id="map"></div>
+ <header><section><button id="homeBtn">首页</button><input id="query" placeholder="搜索南科大校巴站点" type="search"><button id="historyBtn">轨迹</button></section><nav id="lines"></nav><div id="results"></div></header>
+ <div id="tip"></div><aside><button id="plus">放大</button><button id="minus">缩小</button><button id="center">全览</button></aside>
+ <footer id="panel"></footer>
+ <div id="compactMap">
+  <button id="mapBtn">全屏地图</button>
+  <div id="miniInfo"></div>
+  <button id="tripInfo" hidden><strong id="tripName"></strong><span id="tripPlace"></span><small id="tripStamp"></small><b>班次详情</b></button>
+  <button id="resetMap">地图复位</button>
+ </div>
+</div>
+<main id="board">
+ <div class="toolbar">
+  <h1>南科校巴</h1>
+  <span id="sync">正在同步班次</span>
+  <button id="syncBtn">刷新</button>
+  <button id="recordBtn">轨迹</button>
+ </div>
+ <div id="leftSide">
+  <button id="targetBtn"><strong id="targetName">各车下一站</strong><b>换站</b></button>
+  <div id="message" role="status"></div>
+  <div id="cards" aria-label="四条线路到站时间"></div>
+  <div id="notes"></div>
+ </div>
+</main>
+<div id="shade" hidden>
+ <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheetHead"><strong id="sheetTitle"></strong><button id="closeBtn">关闭</button></div>
+  <div id="sheetContent"></div>
+ </div>
+</div>
+<script src="leaflet.js"></script><script src="campus.js"></script><script src="trips.js"></script><script src="board.js"></script><script src="main.js"></script></body></html>
