@@ -30,6 +30,9 @@ public class Main extends Activity{
  super.onRequestPermissionsResult(code,keys,results);
  if(code==88){if(checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION")==0)begin();else locationError("定位未授权，可手动选择起点");}}
  public class Local{
+ @JavascriptInterface public boolean systemNight(){
+  return (Main.this.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+ }
  @JavascriptInterface public void correctETA(String token,long time,String trip){runOnUiThread(()->RideAlert.adjust(token,time,trip));}
  @JavascriptInterface public void walkMaps(double a,double b,double c,double d,boolean en){
   if(!(a>22.58&&a<22.63&&c>22.58&&c<22.63&&b>113.97&&b<114.02&&d>113.97&&d<114.02))return;
@@ -103,7 +106,12 @@ public class Main extends Activity{
  w.loadUrl("https://bus.local/index.html");}
  public void onBackPressed(){w.evaluateJavascript("back()",x->{if(!"true".equals(x))finish();});}
  protected void onPause(){halt();w.onPause();super.onPause();}
- protected void onResume(){super.onResume();w.onResume();if(tracking)begin();}
+ private void syncTheme(){if(w!=null)w.evaluateJavascript("if(typeof applyTheme==='function')applyTheme()",null);}
+ @Override public void onConfigurationChanged(android.content.res.Configuration config){
+  super.onConfigurationChanged(config);
+  syncTheme();
+ }
+ protected void onResume(){super.onResume();w.onResume();syncTheme();if(tracking)begin();}
 }
 
 

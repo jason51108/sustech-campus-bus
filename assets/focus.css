@@ -1,4 +1,4 @@
-body.tracking #avoid{display:none}
+
 .selectedCar .bus{border:3px solid white;line-height:34px;font-size:16px;border-radius:16px;box-shadow:0 0 0 3px #263a4540,0 3px 8px #14262d50}
 .upNext{font-size:13px;color:#123f39;padding:5px 9px;box-shadow:0 2px 8px #12292733}
 .legend{display:flex;gap:15px;align-items:center;font-size:13px}

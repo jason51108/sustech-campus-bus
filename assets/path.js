@@ -46,8 +46,15 @@ function makeNetwork(data){
  }}
  return {tree,snap,count:big.length}
 }
-function journey(network,A,B,rows,routes,now){
+function journey(network,A,B,rows,routes,now,live){
  const from=network.tree(A),to=network.tree(B),walk=from(B),first={},last={},options=[]
+ if(live){
+  rows=rows.slice()
+  for(const r of routes)for(const d of r.directions){
+   if(!rows.some(x=>x.route_direction_id===d.id)&&d.stops.length>1)
+    rows.push({route_id:r.id,route_direction_id:d.id,actual_start_stop_id:d.stops[0].id,actual_end_stop_id:d.stops[d.stops.length-1].id,departure_times:[]})
+  }
+ }
  for(let row of rows){
  let route=routes.find(r=>r.id==row.route_id),d=route?.directions.find(x=>x.id==row.route_direction_id)
  if(!d)continue
@@ -58,23 +65,38 @@ function journey(network,A,B,rows,routes,now){
  let a=d.stops[i],f=first[a.id]??=from([a.latitude,a.longitude])
  if(f.gap>130||f.min>18)continue
  let offset=a.cumulative_minutes-d.stops[start].cumulative_minutes
- let bus=times.find(t=>t+offset>=now+f.min+1)
- if(bus==null)continue
- let board=Math.round(bus+offset),wait=board-now-f.min
+ const actual=live?.(d,i,f.min,row)
+ let bus=times.find(t=>{
+  const status=row.departures?.find(e=>+e.time.slice(0,2)*60 + +e.time.slice(3,5)===t)?.status
+  if(live&&(status==='COMPLETED'||((actual?.tracked||actual?.arrival)&&(t<now||status==='EXECUTING'))))return false
+  return t+offset>=now+f.min+1
+ })
+ const arrival=actual?.arrival
+ const useLive=arrival&&(bus==null||actual.board<=bus+offset)
+ if(!useLive&&bus==null)continue
+ let board=useLive?actual.board:bus+offset,wait=Math.max(0,board-now-f.min)
+ if(useLive)bus=board-offset
  for(let j=i+1;j<=end;j++){
  let b=d.stops[j],l=last[b.id]??=to([b.latitude,b.longitude])
  if(l.gap>130||l.min>18)continue
  let ride=Math.max(1,Math.round(b.cumulative_minutes-a.cumulative_minutes))
- let total=f.min+wait+ride+l.min
+ let total=board-now+ride+l.min
  if(f.meters+l.meters>=walk.meters)continue
- options.push({depart:bus,status:row.departures?.find(e=>parseInt(e.time)*60+Number(e.time.slice(3,5))===bus)?.status,route,d,a,b,i,j,f,l,board,wait,ride,total,score:total+.35*(f.min+l.min)})}
+ options.push({arrival:useLive?arrival:null,vehicleType:row.vehicle_type,end,depart:bus,status:useLive?'EXECUTING':row.departures?.find(e=>parseInt(e.time)*60+Number(e.time.slice(3,5))===bus)?.status,route,d,a,b,i,j,f,l,board,wait,ride,total,score:total})}
  }}
- options.sort((x,y)=>x.score-y.score)
+ options.sort((x,y)=>x.score-y.score||Number(!!y.arrival)-Number(!!x.arrival)||x.f.min+x.l.min-y.f.min-y.l.min)
  const buses=[]
  for(let b of options){
   if(buses.some(prev=>prev.d.id===b.d.id))continue
   buses.push(b)
   if(buses.length===2)break
+ }
+ // Keep the quickest and least walking stop pairs independently.
+ const meters=x=>x.f.meters+x.l.meters
+ for(const fast of buses.slice()){
+  const lazy=options.filter(x=>x.d.id===fast.d.id).sort((a,b)=>meters(a)-meters(b)||a.total-b.total)[0]
+  lazy.lazy=true
+  if(lazy!==fast)buses.push(lazy)
  }
  return {walk,bus:buses[0],buses}
 }

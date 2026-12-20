@@ -31,8 +31,16 @@ function choosePoint(k,v){
 function pick(k){
  header(3);size(2)
  show('<div class="row"><button onclick="editRoute();size(1)">返回</button><b>选择'+(k=='A'?'起点':'终点')+'</b><button class=on onclick="mapPick(&quot;'+k+'&quot;)">地图选点</button></div><input id=query placeholder="搜索建筑、校门或站名"><div id=matches></div>')
+ const input=$('query'),value=k==='A'?fromPoint:toPoint
+ input.value=value?.name||''
+ const select=()=>input.setSelectionRange?.(0,input.value.length)
+ input.onfocus=select
+ input.focus?.()
+ select()
+ if(input.value)input.addEventListener?.('pointerup',select,{once:true})
  let all=choices()
- function match(){let q=$('query').value.trim().toLowerCase();$('matches').innerHTML=all.map((v,i)=>(v.name+' '+(v.en||'')+' '+(v.aliases||'')).toLowerCase().replace(/\s/g,'').includes(q.replace(/\s/g,''))?'<div class=choice data-i="'+i+'">'+esc(v.name)+' <small>'+esc(v.en)+'</small></div>':'').join('')||'未找到地点，可用地图选点'}
+ const normalize=q=>q.replace(/湖畔(?:宿舍)?([一二三四五六七八九])栋/g,(_,n)=>'湖畔宿舍'+('零一二三四五六七八九'.indexOf(n))+'栋')
+ function match(){let q=normalize($('query').value.trim().toLowerCase());$('matches').innerHTML=all.map((v,i)=>(v.name+' '+(v.en||'')+' '+(v.aliases||'')).toLowerCase().replace(/\s/g,'').includes(q.replace(/\s/g,''))?'<div class=choice data-i="'+i+'">'+esc(v.name)+' <small>'+esc(v.en)+'</small></div>':'').join('')||'未找到地点，可用地图选点'}
  $('query').oninput=match;$('matches').onclick=e=>{let el=e.target.closest('.choice');if(el)choosePoint(k,all[+el.dataset.i])};match()
 }
 m.on('click',e=>{if(picking)chooseMap(e.latlng)})
@@ -56,10 +64,29 @@ async function plan(){
  show('<article>正在计算步行路线和可乘班次…</article>')
  try{rows=await api('schedules?date='+day());if(!Array.isArray(rows))throw Error()}catch{rows=[];err=true}
  if(tab!=3||id!=planId)return
- let now=Math.ceil((Date.now()/60000+480)%1440)
  try{
- trip={...journey(network,fromPoint.pt,toPoint.pt,rows,R,now),now,err}
- for(let b of trip.buses){b.boardAt=serviceTime(b.board);b.departAt=serviceTime(b.depart)}
+ const reports=new Map()
+ // A vehicle feed can include a vehicle class absent from today's timetable.
+ for(const v of V){
+  const d=R.find(r=>r.id===v.route_id)?.directions.find(x=>x.id===v.route_direction_id)
+  if(!d?.stops.length||!usableCar(v,d,Date.now())||rows.some(r=>r.route_direction_id===d.id&&(!r.vehicle_type||r.vehicle_type===v.vehicle_type)))continue
+  rows.push({route_id:v.route_id,route_direction_id:d.id,vehicle_type:v.vehicle_type,actual_start_stop_id:d.stops[0].id,actual_end_stop_id:d.stops[d.stops.length-1].id,departure_times:[]})
+ }
+ function calculate(){
+  const stamp=Date.now(),now=(stamp-serviceTime(0))/60000
+  const result=journey(network,fromPoint.pt,toPoint.pt,rows,R,now,(d,i,walk,row)=>{
+   const data=reports.get(d.stops[i].id)||[]
+   return nearby(d,i,walk,stamp,row.vehicle_type,null,arrivalsFor(data,d,stamp))
+  })
+  return {...result,now:Math.floor(now),err}
+ }
+ let result=calculate()
+ const ids=[...new Set(result.buses.map(x=>x.a.id))]
+ await Promise.race([Promise.all(ids.map(async key=>reports.set(key,await readArrivals(key)))),new Promise(resolve=>setTimeout(resolve,1600))])
+ if(tab!==3||id!==planId)return
+ trip=reports.size?calculate():result
+ for(let b of trip.buses){b.plannedAt=serviceTime(b.board);b.boardAt=b.arrival?.due||serviceTime(b.board);b.departAt=serviceTime(b.depart)
+ b.wait=Math.ceil(b.wait);b.total=Math.ceil(b.total);b.board=Math.floor(b.board);b.depart=Math.floor(b.depart)}
  displayTrip(trip.bus&&trip.bus.total<trip.walk.min?'bus':'walk')
  }catch{editRoute();toast('暂时无法规划，请换一个地点试试')}
 }
@@ -82,7 +109,7 @@ function displayTrip(mode,keep=false){resetGuidance();
  function pin(p,s){L.marker(p,{interactive:false,zIndexOffset:5000,icon:L.divIcon({className:'navPin',iconSize:[28,28],html:s})}).addTo(journeyLayer)}
  const via=x=>x.roads.length?' · 经 '+esc(x.roads.filter((r,i,a)=>r!=a[i-1]).join('、')):''
  let h='<div class=tripTitle><strong>'+esc(fromPoint.name)+' → '+esc(toPoint.name)+'</strong>'+favoriteButton()+'<button id=revise type=button>修改</button></div><div class=travelModes><button id=walking class="'+(mode=='walk'?'on':'')+'">步行 · '+w.min+' 分<small>'+w.meters+' 米</small></button>'
- h+=buses.map((x,index)=>'<button id="'+(index?'busing2':'busing')+'" class="'+(mode=='bus'&&b===x?'on':'')+'"><i style="background:'+x.route.color+'"></i>'+esc(x.route.name_zh)+' · '+x.total+' 分<small>'+esc(x.d.name_zh)+' · 等 '+x.wait+' 分</small>'+(x.departAt>Date.now()&&x.status!='EXECUTING'&&!currentETA(x)?'<small id=depart'+index+'>未发车 · 预计 '+hh(x.depart)+'</small>':'')+'</button>').join('')+'</div><article>'
+ h+=buses.map((x,index)=>'<button id="'+(index?'busing'+(index+1):'busing')+'" class="'+(mode=='bus'&&b===x?'on':'')+'"><i style="background:'+x.route.color+'"></i>'+esc(x.route.name_zh)+' · <span id=total'+index+'>'+x.total+'</span> 分<small>'+(x.lazy?'少步行 · ':'')+(x.f.meters+x.l.meters)+' 米</small><small>'+esc(nameOf(x.a.id))+' → '+esc(nameOf(x.b.id))+'</small><small>'+esc(x.d.name_zh)+' · 等 <span id=wait'+index+'>'+x.wait+'</span> 分</small>'+(x.departAt>Date.now()&&x.status!='EXECUTING'&&!currentETA(x)?'<small id=depart'+index+'>未发车 · 预计 '+hh(x.depart)+'</small>':'')+'</button>').join('')+'</div><article>'
  if(mode=='bus'){
  foot(b.f);foot(b.l);path(trace(b),b.route.color,null,6);pin(ll(b.a),'上');pin(ll(b.b),'下')
  h+='<div id=liveArrival>正在查询来车…</div><div id=busControls></div><p><strong id=journeyTime>'+hh(now+b.total)+' 预计到达 · 共 '+b.total+' 分钟</strong></p>步行 '+b.f.min+' 分钟（'+b.f.meters+' 米）至 '+esc(nameOf(b.a.id)+' '+stop(b.a.id).name_zh)+' 站台'+via(b.f)+'<p id=waitTime>候车约 '+b.wait+' 分钟 · 预计 '+hh(b.board)+' 上车</p><strong>'+esc(b.route.name_zh+' '+b.d.name_zh)+'</strong> · '+(b.j-b.i)+' 站 · '+b.ride+' 分钟<details><summary>沿途站点</summary>'+esc(b.d.stops.slice(b.i,b.j+1).map(s=>nameOf(s.id)).join(' → '))+'</details><p>'+esc(nameOf(b.b.id)+' '+stop(b.b.id).name_zh)+' 站台下车，再步行 '+b.l.min+' 分钟（'+b.l.meters+' 米）'+via(b.l)+'</p>'
@@ -90,7 +117,8 @@ function displayTrip(mode,keep=false){resetGuidance();
  foot(w);h+='<button class=primary id=walkAction>开始导航</button><div id=walkDetails><p><strong>'+hh(now+w.min)+' 预计到达 · '+w.meters+' 米</strong></p>步行约 '+w.min+' 分钟'+via(w)+(b?'':'<p><small>'+(err?'班次查询失败，仅显示步行。':'今日剩余班次中未找到能减少步行的合适直达车。')+'</small></p>')+'</div>'}
  pin(fromPoint.pt,'起');pin(toPoint.pt,'终')
  h+='<button class=on onclick="plan()">重新规划</button></article>'
- show(h);if(mode=='bus'){activeBusControls();syncCountdown();liveBus(true)}else $('walkAction').onclick=beginWalk;panel.scrollTop=0;$('walking').onclick=()=>displayTrip('walk');$('revise').onclick=reviseTrip
- buses.forEach((option,i)=>{$(i?'busing2':'busing').onclick=()=>{trip.bus=option;displayTrip('bus',true)}})
+ show(h);if(mode=='bus'){activeBusControls();syncCountdown()}else $('walkAction').onclick=beginWalk;panel.scrollTop=0;$('walking').onclick=()=>displayTrip('walk');$('revise').onclick=reviseTrip
+ buses.forEach((option,i)=>{$(i?'busing'+(i+1):'busing').onclick=()=>{trip.manual=true;trip.bus=option;displayTrip('bus',true)}})
  m.fitBounds(extent,{paddingTopLeft:[28,95],paddingBottomRight:[65,innerHeight*.40+35],maxZoom:18,animate:false})
+ if(mode==="bus")liveBus(true)
 }

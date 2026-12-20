@@ -11,8 +11,8 @@
 ### 从欣园到行政楼
 
 1. 打开「导航」，起点选「欣园」，终点选「行政楼」。也可以使用「我的位置」，或单独为任一端在地图上选点并确认。
-2. 比较步行方案和最多两条直达校巴方案。点选班次后，在地图上查看匹配车辆、上车站和剩余路线。没有合适的直达车时可以选择步行。
-3. 选择校巴时，开启上车提醒。上车后点「我已上车」，切换到下车提醒。选择步行时，点「开始导航」，交给高德、百度或 Google 地图带路。
+2. 比较步行方案和最多四个直达校巴方案。同一方向可同时展示最快和少步行方案，右侧 ◐、☀、☾ 按钮可在跟随系统、日间和夜间之间切换。点选班次后，在地图上查看匹配车辆、上车站和剩余路线。没有合适的直达车时可以选择步行。
+3. 系统按预计抵达目的地的时间比较方案，自动匹配同方向能赶上的最近车辆。选择校巴时，开启上车提醒。上车后点「我已上车」，切换到下车提醒。选择步行时，点「开始导航」，交给高德、百度或 Google 地图带路。
 4. 收藏这条路线，下次打开时按当前时间重新规划。收藏区分往返方向，使用「我的位置」时会重新定位。
 
 ### 地图和到站时间
@@ -30,7 +30,7 @@
 
 ## 构建 APK
 
-当前源码为地图导航版 2.1，包名为 `cn.nanke.busmap`。旧看板版使用 `cn.campusride.sustech`，两者可同时安装，收藏和历史记录不互通。旧版 Releases 中的 APK 不代表本分支的构建结果。
+当前源码为地图导航版 2.2.0，包名为 `cn.nanke.busmap`。旧看板版使用 `cn.campusride.sustech`，两者可同时安装，收藏和历史记录不互通。旧版 Releases 中的 APK 不代表本分支的构建结果。
 
 在 Windows 上准备 PowerShell 7、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `JAVA_HOME`、`ANDROID_HOME`，并确认已生成 Android 标准调试密钥。
 
@@ -52,6 +52,9 @@ node lanes-test.cjs
 node progress-test.cjs
 node motion-test.cjs
 node eta-test.cjs
+node ranking-test.cjs
+node marker-test.cjs
+node lazy-test.cjs
 node selection-test.cjs
 ```
 
@@ -66,8 +69,11 @@ node selection-test.cjs
 
 ## English
 
-SUSTech Campus Bus is an unofficial Android app for Southern University of Science and Technology. Choose an origin and destination to compare walking with up to two direct shuttle options. Tap a vehicle to see its remaining route in color. Save frequent trips to recalculate them when you travel again.
+SUSTech Campus Bus is an unofficial Android app for Southern University of Science and Technology. Choose an origin and destination to compare walking with up to four direct shuttle options. Tap a vehicle to see its remaining route in color. Save frequent trips to recalculate them when you travel again.
 
 Departure times refer to the route origin. The countdown estimates arrival at your boarding stop. Vehicle reports arrive roughly every ten seconds. Between reports the app predicts movement and corrects it as new data arrives. Boarding and alighting alerts aim to give about one minute of notice. Network and notification restrictions may delay alerts.
 
 Build on Windows with PowerShell 7, JDK 17, Android SDK 35, Build Tools 35.0.0 and a standard Android debug keystore. Run `./build.ps1` to produce `outputs/Bus.apk`. This map edition uses a different application ID from the former dashboard edition. In-place updates require matching application IDs and signatures.
+
+
+

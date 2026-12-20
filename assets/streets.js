@@ -1,5 +1,28 @@
 let referenceMap,referenceReady=false,streetFailed=false
-const night=matchMedia('(prefers-color-scheme:dark)').matches
+const systemTheme=matchMedia('(prefers-color-scheme:dark)')
+let themeMode=localStorage.getItem('campusTheme')||'auto',night,styleSeq=0
+function cycleTheme(){
+ themeMode=({auto:'day',day:'night',night:'auto'})[themeMode]||'auto'
+ localStorage.setItem('campusTheme',themeMode)
+ applyTheme()
+ toast((english?{auto:'System',day:'Light',night:'Dark'}:{auto:'跟随系统',day:'日间模式',night:'夜间模式'})[themeMode])
+}
+function applyTheme(){
+ const dark=themeMode==='auto'?(typeof Local!=='undefined'&&Local.systemNight?Local.systemNight():systemTheme.matches):themeMode==='night'
+ $('themeSwitch').textContent=({auto:'◐',day:'☀',night:'☾'})[themeMode]
+ document.documentElement.dataset.night=String(dark)
+ if(night===dark)return
+ night=dark
+ if(campusData&&(!referenceReady||streetFailed))renderCampus(...campusData)
+ const seq=++styleSeq
+ if(referenceMap&&!streetFailed)get('gl/'+(night?'dark':'light')+'-style.json').then(style=>{
+  if(seq!==styleSeq)return
+  referenceReady=false
+  referenceMap.setStyle(style,{diff:false})
+ }).catch(revertMap)
+}
+systemTheme.addEventListener('change',applyTheme)
+applyTheme()
 const fc=features=>({type:'FeatureCollection',features})
 function feature(x,y,name,rank=0){return {type:'Feature',geometry:{type:'Point',coordinates:[y,x]},properties:{name,rank}}}
 function groupedStops(){
@@ -16,12 +39,13 @@ function syncStops(){
 }
 function revertMap(){
  if(streetFailed)return
- streetFailed=true;referenceReady=false
+ if(campusData)renderCampus(...campusData);streetFailed=true;referenceReady=false
  $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);labelMap()
 }
 async function streets(){
  try{
- const [style,points]=await Promise.all([get('gl/'+(night?'dark':'light')+'-style.json'),get('points.json')])
+ const requestedNight=night;let [style,points]=await Promise.all([get('gl/'+(night?'dark':'light')+'-style.json'),get('points.json')])
+ if(requestedNight!==night)style=await get('gl/'+(night?'dark':'light')+'-style.json')
  const c=m.getCenter()
  maplibregl.setWorkerCount?.(1)
  const gl=referenceMap=new maplibregl.Map({container:'streets',interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
@@ -36,7 +60,7 @@ async function streets(){
  gl.jumpTo({center:[p.lng,p.lat],zoom:m.getZoom()-1})
  }
  m.on('move',sync);m.on('resize',()=>{gl.resize();sync()})
- gl.on('load',()=>{
+ gl.on('style.load',()=>{
  if(streetFailed)return
  for(const [key,sz,minzoom] of [['extra',11,15.5],['bldg',11,12],['gate',10,12],['platforms',12,16.5]]){
  let station=key=='platforms',gate=key=='gate',data=station?fc([]):fc(points.filter(p=>p[3]==key).map(([x,y,name,,z])=>feature(x,y,name,z||0)))

@@ -2,8 +2,7 @@ let alertState=null,watchBus=null,alertToken='',lastRideRaw='',watchedVehicle=''
 function activeBusControls(){
  const b=trip?.bus
  if(!b||tripMode!='bus'||!$('busControls'))return
- const options=V.filter(v=>v.route_direction_id==b.d.id&&Date.now()/1000-v.source_time<60)
- $('busControls').innerHTML='<div class=notifyRow><button id=watchWait class=on>上车提醒</button><button id=watchTrip class=primary>我已上车</button></div><select id=serviceCar aria-label="选择实际乘坐的车辆"><option value="">未选车辆 · 按乘车时间估算下车</option>'+options.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.display_name_zh||v.id)+' · 下一站 '+next(v)+'</option>').join('')+'</select>'
+ $('busControls').innerHTML='<div class=notifyRow><button id=watchWait class=on>上车提醒</button><button id=watchTrip class=primary>我已上车</button></div>'
  $('watchWait').onclick=()=>startReminder(false,b)
  $('watchTrip').onclick=()=>startReminder(true,b)
 }
@@ -13,13 +12,21 @@ function startReminder(on,b){
  const arrival=currentETA(b);const due=Math.round(on?now+b.ride*60000:(arrival?.due||b.boardAt||today+b.board*60000))
  if(!on&&(due<now-60000||due>now+3300000))return toast('请在发车前 55 分钟内重新规划后开启')
  if(!on&&alertState?.on)return toast('请先结束当前乘车')
- let vehicle=trip?.bus===b?($('serviceCar')?.value||''):''
- if(b===watchBus&&!vehicle)vehicle=watchedVehicle
+ let vehicle=''
+ if(on){
+  const near=V.filter(v=>usableCar(v,b.d,now)).map(v=>{
+   const p=locateVehicle(b.d,v)
+   if(!p||p.next>b.j||p.along>p.shape.stops[b.j])return null
+   const gap=Math.abs(p.along-p.shape.stops[b.i])
+   return gap<250?{v,gap}:null
+  }).filter(Boolean).sort((a,b)=>a.gap-b.gap)
+  vehicle=near[0]?.v.id||''
+ }else vehicle=arrival?.vehicle||''
  const target=on?b.j:b.i
  const index=b.d.stops.map(s=>s.id)
  if(on&&vehicle){
  let v=V.find(v=>v.id==vehicle)
- if(!v||v.route_direction_id!=b.d.id||Date.now()/1000-v.source_time>60)return toast('车辆状态已变化，请重新选择或按时间估算')
+ if(!v||v.route_direction_id!=b.d.id||Date.now()/1000-v.source_time>60)return toast('车辆状态已变化，请重新规划')
  let ni=index.indexOf(v.current_position?.next_stop_id)
  if(ni>target)return toast('这辆车已经过目标站，请核对车辆')
  }
@@ -37,7 +44,6 @@ function finishRide(){if($('watchWait')){$('watchWait').disabled=false;$('watchW
  $('ride').classList.remove('urgent');$('ride').hidden=true;paint()
 }
 function rideBanner(){
- $('avoid').hidden=tab==3||!!riding||!!alertState
  const el=$('ride')
  el.hidden=(!riding&&!alertState)||!!picking
  el.classList.toggle('urgent',!!alertState?.urgent)

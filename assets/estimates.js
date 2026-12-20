@@ -36,7 +36,7 @@ function countdown(ms){
  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 }
 function modelArrival(b,v,now){
- if(!v||!b.i)return null
+ if(!v)return null
  const t=tracker.active.get(v.id)
  if(!t||t.d.id!==b.d.id||now/1000-t.t>34||t.next>b.i)return null
  const stops=t.shape.stops

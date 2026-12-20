@@ -18,6 +18,14 @@ function createPredictor(stats={}){
   let p=locateVehicle(d,v)
   if(!p||distance(p.shape.pointAt(p.along),ll(v))>65){active.delete(id);return}
   let {shape,along:s,next,at}=p
+  // Stop sequence may lag a moving vehicle. Require a better GPS fit beyond the stop.
+  if(!at&&v.speed>=10&&next+1<shape.stops.length&&shape.stops[next]-s<3){
+   const q=ll(v),limit=Math.min(shape.stops[next+1],s+75)
+   const ahead=shape.candidates(q,shape.stops[next],limit).sort((a,b)=>a.gap-b.gap)[0]
+   if(ahead&&ahead.s>s+5&&ahead.gap+4<distance(shape.pointAt(s),q)){
+    next++;s=ahead.s
+   }
+  }
   let dt=old?t-old.t:0,ds=old?s-old.s:0
   if(!old||old.d!==d||dt<=0||dt>60||ds < -45||ds>dt*14+45||old.trip&&v.trip_id&&old.trip!=v.trip_id)old=null
   const prefix=d.id+'/'+v.vehicle_type+'/',key=i=>prefix+i
@@ -49,7 +57,13 @@ function createPredictor(stats={}){
    const near=shape.candidates(ll(v),shape.stops[Math.max(0,next-1)],dest).sort((a,b)=>a.gap-b.gap)[0]
    if(near&&near.gap<25)s=near.s
   }
-  const state={id,d,t,s,next,trip:v.trip_id,shape,dest,rate,wait,parked,observed,entered,stamp:now}
+  // Learn residual speed from the preceding forecast only, grouped by reported pace.
+  if(old?.bucket&&dt>=4&&dt<=20&&ds>=0&&ds<dt*12&&old.next===next&&!parked){
+   learn(old.bucket,clamp(ds/dt-old.rawRate,-4,4))
+  }
+  const rawRate=rate,bucket=!parked&&rate>0?'pace/'+v.vehicle_type+'/'+Math.floor(rate/2):null
+  if(bucket)rate=clamp(rate+expected(bucket,0)*.65,.2,11)
+  const state={bucket,rawRate,id,d,t,s,next,trip:v.trip_id,shape,dest,rate,wait,parked,observed,entered,stamp:now}
   if(old){
    let previous=position(old,now),delta=previous-project(state,now)
    if(Math.abs(delta)<155){

@@ -50,11 +50,13 @@ const base=L.layerGroup().addTo(m)
 m.createPane('campus');m.getPane('campus').style.cssText='z-index:250;pointer-events:none'
 const pen=L.canvas({pane:'campus',padding:.35})
 let network,baseDate='',busyMap=false
+let campusData
 function renderCampus(roads,areas){
+ campusData=[roads,areas]
  const graph=makeNetwork(roads)
  if(graph.count<1500)throw Error('incomplete')
  network=graph;base.clearLayers();baseDate=roads.osm3s.timestamp_osm_base.slice(0,10)
- const dark=matchMedia('(prefers-color-scheme:dark)').matches
+ const dark=document.documentElement.dataset.night==='true'
  const poly=(w,c,width=0)=>{
  let points=w.geometry.filter(Boolean).map(xy)
  let cfg={interactive:false,renderer:pen,color:c,weight:width,opacity:1,fillOpacity:1,stroke:!!width}
@@ -62,11 +64,11 @@ function renderCampus(roads,areas){
  for(let w of areas.elements){
  let t=w.tags
  if(t.waterway&&!t.natural)poly(w,dark?'#214c59':'#bedee9',4)
- else poly(w,t.building?(dark?'#324540':'#dce5e1'):t.leisure?(dark?'#223c30':'#d2ead9'):(dark?'#274857':'#c5e3ef'))}
+ else poly(w,t.building?(dark?'#303b49':'#dce5e1'):t.leisure?(dark?'#223c30':'#d2ead9'):(dark?'#274857':'#c5e3ef'))}
  for(let w of roads.elements){
  let h=w.tags.highway;if(h=='construction'||h=='corridor')continue
  let minor=['path','footway','pedestrian','steps','cycleway'].includes(h)
- poly(w,dark?'#475b55':'#fff',minor?1.4:h=='service'?3:5)}
+ poly(w,dark?'#505f70':'#fff',minor?1.4:h=='service'?3:5)}
 }
 async function mapUpdate(){
  if(busyMap)return

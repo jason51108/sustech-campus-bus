@@ -1,6 +1,6 @@
 // Draw one corridor per service family, independently of bus direction.
 const corridor=L.layerGroup()
-let avoid=true
+
 function laneCoordinates(points,amount){
  const normals=[]
  for(let j=1;j<points.length;j++){
@@ -46,7 +46,7 @@ function vehicles(list){
  let occupied=[]
  for(let v of list){
  let point=movingPoint(v),orig=m.latLngToLayerPoint(point),dest=orig,leader,anchor
- if(avoid)for(let i=0;i<25&&occupied.some(p=>p.distanceTo(dest)<34);i++){
+ for(let i=0;i<25&&occupied.some(p=>p.distanceTo(dest)<34);i++){
  let angle=i*Math.PI/3,rad=36*(1+Math.floor(i/6))
  dest=orig.add([rad*Math.cos(angle),rad*Math.sin(angle)])}
  occupied.push(dest)

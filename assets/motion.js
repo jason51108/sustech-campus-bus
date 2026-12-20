@@ -1,6 +1,6 @@
 let historyStats
 try{historyStats=JSON.parse(localStorage.getItem('stationStats-v1'))}catch{}
-const tracker=createPredictor(historyStats||campusSeed)
+const tracker=createPredictor({...campusSeed,...historyStats})
 const bindings=new Map()
 function recordObservations(rows){
  const now=Date.now()/1000
