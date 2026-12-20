@@ -1,0 +1,20 @@
+#sheet.selecting #tabs,#sheet.selecting #status,#sheet.selecting main,#sheet.selecting #grip{display:none}
+#sheet.selecting{height:145px!important;padding:8px 12px 16px;box-sizing:border-box}
+#pickBar{touch-action:manipulation}
+#pickBar .draftBtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#pickBar .row{gap:4px}
+.placePin span{display:block;box-sizing:border-box;width:34px;height:34px;text-align:center;font:bold 15px/29px sans-serif;border:2px solid white;background:#006957;color:white;border-radius:50%;box-shadow:0 2px 7px #0004}
+.placePin:after{content:'';position:absolute;top:29px;left:10px;border:7px solid transparent;border-top:14px solid #006957}
+.placePin.B span{background:#b43f30}.placePin.B:after{border-top-color:#b43f30}
+.pickName{max-width:155px;white-space:normal;text-align:center;background:var(--card);color:var(--ink);font-size:12px;line-height:17px;padding:5px 9px}
+#pickTip{pointer-events:none;top:74px;padding:6px 10px}
+#pickTip[hidden],#pickBar[hidden],#ride[hidden]{display:none}
+#ride{font-size:13px;line-height:1.55;padding:12px 14px}
+#ride button{font-size:13px;min-height:38px;padding:0 12px}
+#ride.urgent{background:#ffdfb0;color:#422600}
+#ride.urgent strong{color:#773400}
+#ride small{display:block}
+.notifyRow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.notifyRow button{flex:1;padding:0 10px;font-size:14px}
+#busControls select{max-width:100%;width:100%;height:38px;padding:0 10px;background:var(--bg);border:none;color:var(--ink);border-radius:12px}
+#busControls{margin-top:6px}

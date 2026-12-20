@@ -1,0 +1,52 @@
+let referenceMap,referenceReady=false,streetFailed=false
+const night=matchMedia('(prefers-color-scheme:dark)').matches
+const fc=features=>({type:'FeatureCollection',features})
+function feature(x,y,name,rank=0){return {type:'Feature',geometry:{type:'Point',coordinates:[y,x]},properties:{name,rank}}}
+function groupedStops(){
+ const groups=[]
+ for(const s of activeStops){
+ let rank=groups.find(g=>g.name===s.group_name_zh&&distance(g.pt,ll(s))<0.1)
+ if(rank){rank.names.push(s.name_zh);rank.pt=rank.pt.map((x,i)=>(x+ll(s)[i])/2)}
+ else groups.push({pt:ll(s),name:s.group_name_zh,names:[s.name_zh]})}
+ return fc(groups.map(g=>feature(...g.pt,g.names.map(n=>g.name+n).join(' / '))))
+}
+function syncStops(){
+ if(!referenceReady)return
+ referenceMap.getSource('platforms')?.setData(tab==3?fc([]):groupedStops())
+}
+function revertMap(){
+ if(streetFailed)return
+ streetFailed=true;referenceReady=false
+ $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);labelMap()
+}
+async function streets(){
+ try{
+ const [style,points]=await Promise.all([get('gl/'+(night?'dark':'light')+'-style.json'),get('points.json')])
+ const c=m.getCenter()
+ maplibregl.setWorkerCount?.(1)
+ const gl=referenceMap=new maplibregl.Map({container:'streets',interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
+ 
+ return {url}
+ }})
+ gl.getCanvas().addEventListener('webglcontextlost',revertMap)
+ gl.on('error',e=>console.warn('Basemap',e.error?.message))
+ function sync(){
+ if(streetFailed)return
+ let p=m.getCenter()
+ gl.jumpTo({center:[p.lng,p.lat],zoom:m.getZoom()-1})
+ }
+ m.on('move',sync);m.on('resize',()=>{gl.resize();sync()})
+ gl.on('load',()=>{
+ if(streetFailed)return
+ for(const [key,sz,minzoom] of [['extra',11,15.5],['bldg',11,12],['gate',10,12],['platforms',12,16.5]]){
+ let station=key=='platforms',gate=key=='gate',data=station?fc([]):fc(points.filter(p=>p[3]==key).map(([x,y,name,,z])=>feature(x,y,name,z||0)))
+ gl.addSource(key,{type:'geojson',data})
+ if(!station)gl.addLayer({id:key+'-dot',type:'circle',source:key,minzoom,paint:{'circle-radius':gate?3.5:2,'circle-color':gate?'#238f66':'#09bfc0','circle-stroke-width':.9,'circle-stroke-color':'#fff'}})
+ gl.addLayer({id:key+'-text',type:'symbol',source:key,minzoom,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':sz,'text-anchor':'top','text-offset':[0,station?1:gate?.6:.3],'text-max-width':station?7:10,'text-padding':3,'symbol-sort-key':['get','rank']},paint:{'text-color':night?'#ebebf5':'#333','text-halo-width':station?2:1,'text-halo-color':night?'#202127':'#fff'}})
+ }
+ referenceReady=true;sync();labelMap()
+ gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible'}})
+ })
+ setTimeout(()=>{if(!$('map').classList.contains('over-street'))revertMap()},12000)
+ }catch(e){console.warn('map init',e);revertMap()}
+}

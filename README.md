@@ -1,58 +1,73 @@
 # 南科校巴 · SUSTech Campus Bus
 
-[中文](#中文) · [English](#english) · [下载 APK / Download APK](https://github.com/jason51108/sustech-campus-bus/releases/latest) · [构建记录 / Builds](https://github.com/jason51108/sustech-campus-bus/actions/workflows/android.yml)
+在南科大校园里，比较步行和直达校巴的用时，查看下一班车离你还有多远，并在到站前收到提醒。
 
-**Android 8.0+**　|　**1 路 · 2 路 · K1 · K2**　|　**非官方应用 / Unofficial app**
+**Android 8.0+** · **1 路 / 2 路 / K1 / K2** · **中文 / English** · 非官方应用
 
-## 中文
+[使用指南](#使用指南) · [构建 APK](#构建-apk) · [测试](#测试) · [English](#english)
 
-在南方科技大学等校巴时，先选站点，再看哪班车先到。首页左侧用八个文字框并排显示四条线路的两班车，右侧地图显示车辆所在位置。点一个班次，就能单独查看它的路线、沿途站点和车辆。
+## 使用指南
 
-<p align="center"><img src="docs/selected-trip.png" width="330" alt="点选 1 路本班，左边显示四行两列，右边只保留所选车辆和路线。Selected bus and route on the right."></p>
+### 从欣园到行政楼
 
-### 看懂首页
+1. 打开「导航」，起点选「欣园」，终点选「行政楼」。也可以使用「我的位置」，或单独为任一端在地图上选点并确认。
+2. 比较步行方案和最多两条直达校巴方案。点选班次后，在地图上查看匹配车辆、上车站和剩余路线。没有合适的直达车时可以选择步行。
+3. 选择校巴时，开启上车提醒。上车后点「我已上车」，切换到下车提醒。选择步行时，点「开始导航」，交给高德、百度或 Google 地图带路。
+4. 收藏这条路线，下次打开时按当前时间重新规划。收藏区分往返方向，使用「我的位置」时会重新定位。
 
-- **各车下一站**　大号时间表示到站时间。下面显示即将到达或正在停靠的站名，以及计划或估算发车时间。未发车的班次显示首个停靠站的预计到达时间。
-- **换站**　选定等车地点后，每条线路按到站先后列出两班车。上下行、始发和终点分开选择。
-- **跟踪指定班次**　轻点班次框或地图上的车，其他车辆和路线随即隐藏。再次点选或点「显示全部」恢复总览。区间车只显示实际运行区间。
-- **实时与估算**　前台约每 15 秒刷新，超过两分钟的定位会隐藏。部分车辆没有班次编号，应用会依据车型、方向、位置和时刻表匹配，可能存在误差。未发车或无有效定位时只显示路线和相应提示。
-- **本机轨迹**　前台记录校巴位置，可暂停或清空。保留最近 24 小时、每车最多 1,500 个点。应用只申请联网权限，不读取手机 GPS。
+### 地图和到站时间
 
-### 安装
+| 看到的内容 | 含义 |
+| --- | --- |
+| 灰色与彩色路线 | 点选车辆后，灰色表示已驶过的路段，彩色表示接下来要走的路段。红蓝线路共线时并排显示。 |
+| 未发车 | 根据始发站时刻表推断。预计发车时间与到达你所选站点的时间可能不同。 |
+| 到站倒计时 | 每秒更新。约每 10 秒获取新报点，结合站间速度、停站时长和接口预估修正。 |
+| 车辆平滑移动 | 两次报点间的位置来自预测。旧报点最多向前推算 24 秒，偏离线路时暂停推算。 |
 
-在 [Releases](https://github.com/jason51108/sustech-campus-bus/releases/latest) 下载 APK，在安卓设备上打开并按系统提示确认。请使用较新的 Android System WebView。更新时使用相同签名的安装包以保留记录。自行编译的调试包与发布包签名通常不同。
+提醒目标是提前约一分钟。网络中断、系统后台限制或通知权限关闭都可能影响提醒。请以现场站牌、车辆和运营公告为准。
+
+拖动底部抽屉查看线路、站点、时刻表和导航。双指缩放地图，点右侧语言按钮切换中英文。步行虚线表示接入路网的示意段，可能穿过围栏或建筑。应用暂不规划换乘。
+
+## 构建 APK
+
+当前源码为地图导航版 2.1，包名为 `cn.nanke.busmap`。旧看板版使用 `cn.campusride.sustech`，两者可同时安装，收藏和历史记录不互通。旧版 Releases 中的 APK 不代表本分支的构建结果。
+
+在 Windows 上准备 PowerShell 7、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `JAVA_HOME`、`ANDROID_HOME`，并确认已生成 Android 标准调试密钥。
+
+```powershell
+# 在仓库根目录执行
+./build.ps1
+adb install -r ./outputs/Bus.apk
+```
+
+脚本默认读取 `~/.android/debug.keystore`，可用 `-Key` 指定其他标准调试密钥路径。安装步骤需要已连接的调试设备，也可以手动打开生成的 APK。覆盖安装需要包名与签名一致，且版本代码不能降低。卸载或清除应用数据会删除收藏。
+
+## 测试
+
+使用 Node.js 22 在仓库根目录运行，无需安装 npm 依赖。
+
+```sh
+node verify.cjs
+node lanes-test.cjs
+node progress-test.cjs
+node motion-test.cjs
+node eta-test.cjs
+node selection-test.cjs
+```
+
+这些测试覆盖步行与校巴方案、缩放时的线路间距、行驶进度、预测纠偏、提醒时间和收藏交互。`node validate.cjs` 会回放脱敏样本并重写 `assets/seed.js`，只在需要更新初始统计时执行。回放结果不能代表全天到站精度。
+
+## 数据、权限与许可
+
+- [南科手册](https://sustech.online/transport/bustimer.html)提供地图和时刻表参考。[线路](https://buseta.sustcra.com/routes)、[站点](https://buseta.sustcra.com/stops)和[车辆](https://buseta.sustcra.com/vehicles/all)来自公开校巴接口。联网请求可能向服务方披露 IP 地址、查询日期和站点。
+- 定位用于前台查看位置和规划路线。手选地点的名称和坐标、收藏及站间统计保存在本机。预测模型使用校巴报点。选择外部步行导航后会向对应服务传递起终点坐标。
+- [Main.java](Main.java) 负责 WebView、定位和网络访问。[RideAlert.java](RideAlert.java) 通过前台服务更新提醒。后台提醒依赖通知权限和网络可用性。
+- 校园路网、地物和地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，依据 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。[Protomaps 校园切片来源](https://mirrors.sustech.edu.cn/site/pmtiles-data/20250114.pmtiles) · [地图样式](assets/gl/Protomaps.txt) · [MapLibre GL JS](assets/gl/LICENSE.txt) · [Noto 字体](assets/gl/Noto-OFL.txt) · [Leaflet](assets/LICENSE.txt)。
 
 ## English
 
-**SUSTech Campus Bus** helps you decide which shuttle to catch at Southern University of Science and Technology in Shenzhen. Compare two trips per route on the left and follow one bus on the map on the right. The app interface is in Simplified Chinese.
+SUSTech Campus Bus is an unofficial Android app for Southern University of Science and Technology. Choose an origin and destination to compare walking with up to two direct shuttle options. Tap a vehicle to see its remaining route in color. Save frequent trips to recalculate them when you travel again.
 
-- **Compare arrivals.** Tap 换站 to choose a stop. The two earliest upcoming arrivals on each route appear side by side. In the default view, times refer to each vehicle’s next stop.
-- **Follow one trip.** Tap a card or a bus to isolate its route, stops and current position. Tap it again or choose 显示全部 to return to the overview. Short services show only the section they cover.
-- **Check the source.** Positions refresh about every 15 seconds in the foreground and expire after two minutes. Some vehicles lack trip identifiers. Matching and arrival estimates can be inaccurate. Trips without a fresh position show their route only.
-- **Keep history locally.** The app can record up to 1,500 positions per bus from the last 24 hours while open. Pause or clear history under 轨迹. It requests internet access only and does not use your phone’s GPS.
+Departure times refer to the route origin. The countdown estimates arrival at your boarding stop. Vehicle reports arrive roughly every ten seconds. Between reports the app predicts movement and corrects it as new data arrives. Boarding and alighting alerts aim to give about one minute of notice. Network and notification restrictions may delay alerts.
 
-Download the APK from [Releases](https://github.com/jason51108/sustech-campus-bus/releases/latest) and confirm installation on an Android 8.0+ device with an up-to-date Android System WebView. Use the same signing certificate for in-place updates.
-
-## 构建与测试 / Build and test
-
-使用 JDK 17、Android SDK 35、Node.js 18 或更高版本。可在 Android Studio 打开仓库根目录。
-
-Open the repository root in Android Studio or use JDK 17, Android SDK 35 and Node.js 18+.
-
-~~~sh
-node tests/trips.cjs
-./gradlew :app:assembleDebug
-~~~
-
-Windows PowerShell 使用 `./gradlew.bat :app:assembleDebug`。输出位于 `app/build/outputs/apk/debug/app-debug.apk`。
-
-On Windows use `./gradlew.bat :app:assembleDebug`. GitHub Actions runs the timetable tests and builds debug and unsigned release APKs. The downloadable release is signed separately. Signing keys are kept out of Git.
-
-## 数据与许可 / Data and attribution
-
-- [南科手册校园巴士 / SUSTech campus bus page](https://sustech.online/transport/bustimer.html) · [校巴数据 / Transit data](https://buseta.sustcra.com/routes). Public endpoints provide routes, stops, timetables, vehicles and predictions. Network requests may reveal the requested date, stop and IP address to the provider. No local track history is uploaded.
-- 内置时刻表只在对应日期作为离线备用。更新的时刻表和实时定位需要联网。Bundled schedules apply only to the matching service dates. Live updates require a network connection. Treat all times as estimates.
-- [Leaflet 1.9.4](https://leafletjs.com/) · [BSD 2-Clause](app/src/main/assets/LICENSE). [Gradle wrapper](gradle/LICENSE) · Apache-2.0.
-- 地图数据 / Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Protomaps](https://protomaps.com/) via the [SUSTech mirror](https://mirrors.sustech.edu.cn/site/pmtiles-data/20250114.pmtiles). The [campus extract](app/src/main/assets/campus.json) is available under ODbL 1.0. See [the renderer](app/src/main/assets/campus.js) for the geometry format.
-
-本项目由个人维护，与学校及校巴运营方无隶属关系。This independently maintained project is not affiliated with the university or bus operator.
+Build on Windows with PowerShell 7, JDK 17, Android SDK 35, Build Tools 35.0.0 and a standard Android debug keystore. Run `./build.ps1` to produce `outputs/Bus.apk`. This map edition uses a different application ID from the former dashboard edition. In-place updates require matching application IDs and signatures.

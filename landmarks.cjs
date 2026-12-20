@@ -1,0 +1,6 @@
+const assert=require('assert'),fs=require('fs'),html=fs.readFileSync('assets/index.html','utf8'),p=JSON.parse(html.split('const places=')[1].split('const labels')[0].trim()),g=require('./assets/path').makeNetwork(require('./assets/roads.json'))
+console.log(p.length, Math.max(...p.map(r=>g.snap(r).gap)))
+for(let i=1;i<=17;i++)assert(p.some(r=>r[2]==(i<=6?'湖畔':'学生')+'宿舍'+i+'栋'))
+for(let i of '一二三四')assert(p.some(r=>r[2].startsWith('第'+i+'科研楼')))
+for(let r of p)if(g.snap(r).gap>=130)console.log(r[2])
+assert(!html.includes('size(1);page(\'+i'))

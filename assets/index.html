@@ -1,0 +1,270 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel=stylesheet href=leaflet.css><link rel=stylesheet href="gl/maplibre-gl.css">
+<link rel=stylesheet href=ride.css><link rel=stylesheet href=focus.css><style>
+:root{--bg:#f3f8f4;--card:white;--ink:#172e29;--mut:#526863;--tone:#b9f1dc;--a:#006957}
+@media(prefers-color-scheme:dark){:root{--bg:#101c19;--card:#21312d;--ink:#e5f6ee;--mut:#b1c9c0;--tone:#195345;--a:#87e4c5}.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.72)}}
+body{margin:0;color:var(--ink);font:15px/1.55 sans-serif;background:var(--bg)}
+#map{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(#73968b44 1px,transparent 1px);background-size:18px 18px}
+button,input{font:inherit;color:inherit;background:var(--card);border:none;padding:0 12px;min-height:46px;border-radius:28px;white-space:nowrap}
+button:active,.on{background:var(--tone);font-weight:bold}
+#chips,aside,section,#ride{position:fixed;z-index:1000}
+#chips{display:flex;gap:5px;overflow:auto;top:0;width:100%;padding:14px 12px;box-sizing:border-box}
+#chips button,aside button,section,#ride{box-shadow:0 3px 12px #112e2524}
+aside{right:12px;top:79px;display:grid;gap:9px}
+aside button{font-size:23px;width:48px;padding:0;border-radius:17px}
+section{bottom:0;width:100%;height:36%;border-radius:30px 30px 0 0;background:var(--bg);display:flex;flex-direction:column;transition:height .22s}
+#grip{touch-action:none;padding:12px}#grip:after{content:'';display:block;margin:auto;background:var(--mut);height:4px;width:38px;border-radius:4px}
+nav{display:flex;padding:0 16px;gap:5px}nav button{flex:1;background:transparent;padding:0 8px}
+main{padding:8px 16px 28px;overflow:auto;overscroll-behavior:contain}
+article,#ride{background:var(--card);border-radius:22px;padding:16px;margin:8px 0}
+#ride{top:70px;left:12px;right:72px}
+small,#status{color:var(--mut);font-size:13px}#status{padding:10px 21px 0}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+b{font-size:17px}strong{color:var(--a)}.right{float:right}input{width:100%;box-sizing:border-box}
+.bus{color:white;border:3px solid white;box-shadow:0 2px 7px #0005;border-radius:15px;font:bold 16px/32px sans-serif;text-align:center}
+.leaflet-tooltip{border:none!important;border-radius:9px;padding:2px 5px;font-weight:bold}
+.leaflet-tooltip:before{display:none}
+time{font-family:monospace;display:inline-block;padding:5px 9px;margin:3px;background:var(--bg);border-radius:12px}
+
+#map{touch-action:none}
+.leaflet-overlay-pane path{vector-effect:non-scaling-stroke}
+.stopPin:before{content:'';display:block;width:8px;height:8px;border:2px solid #175c51;border-radius:50%;background:white;margin:7px}
+.poi{pointer-events:none}.leaflet-tile-pane{opacity:.64}
+#credit{position:fixed;left:8px;bottom:calc(36% + 4px);background:#ffffffdb;color:#37463e;border-radius:6px;font-size:10px;padding:2px 6px;z-index:850}
+.poi{color:#144c64;text-align:center;line-height:15px;font-size:12px;font-weight:bold;white-space:nowrap;text-shadow:0 0 3px white,0 0 4px white,1px 1px white,-1px -1px white,1px -1px white,-1px 1px white}
+.poi span{font:600 10px/12px sans-serif;display:block}
+.leaflet-tooltip{color:#13372a;font-size:11px}
+aside button{height:43px;min-height:43px;width:43px}
+
+#map{background:#edf3ef}
+@media(prefers-color-scheme:dark){#map{background:#1b2a25}}
+#grip,nav,#status{touch-action:none;user-select:none;flex-shrink:0}
+#grip{padding:14px 0 10px}#grip:after{width:46px;height:5px;opacity:.6}
+section{overflow:hidden;height:40%;transition:height .18s ease-out}
+main{flex:1;min-height:0}nav{gap:1px;padding:0 9px}nav button{padding:0 4px}
+.row{display:flex;align-items:center;gap:6px;margin:7px 0;justify-content:space-between}
+.row button{padding:0 12px;font-size:14px}.point{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.primary,.navPin,#pickTip{background:#006957;color:white}
+.navPin{text-align:center;border-radius:14px;font:bold 14px/28px sans-serif;box-shadow:0 1px 5px #0003}
+.gpsPin{border:3px solid white;box-sizing:border-box;border-radius:50%;background:#3173ef;box-shadow:0 0 6px #12479577}
+#tip,#pickTip{position:fixed;top:78px;left:12px;z-index:1300;max-width:72%;border-radius:20px;padding:10px 14px;font-size:13px}
+#tip{background:#183731;color:white}
+.choice{padding:14px;border-bottom:1px solid #80978b32}.choice small{display:block}
+aside{gap:6px}aside button{width:42px;height:42px;min-height:42px}
+#credit{font-size:9px}
+
+#streets{position:fixed;inset:0;pointer-events:none;visibility:hidden}
+#map.over-street{background:none!important}
+#avoid{position:fixed;left:13px;top:75px;z-index:840;border-radius:12px;font-size:12px;padding:7px 10px;background:var(--card);box-shadow:0 1px 6px #0001}
+#avoid input{accent-color:#148460;vertical-align:middle;width:15px;height:15px;min-height:0;margin:0 5px 1px 0}
+.bus{border:2px solid white;font-size:14px;line-height:28px;border-radius:12px}
+.stopPin:before{border:1.5px solid white;background:#42454a;box-shadow:0 0 2px #0006}
+#langSwitch{font-size:15px;font-weight:700}
+#liveArrival,#walkLive{display:block;color:var(--a);font-weight:600;margin:6px 0}
+#walkAction{width:100%}
+#sheet.selecting #pickBar{touch-action:manipulation}
+html[lang=en] .row button,html[lang=en] nav button{font-size:12px;padding:0 7px}
+html[lang=en] .travelModes button{font-size:11px;white-space:normal}
+html[lang=en] .travelModes small{font-size:10px}
+
+#liveArrival{display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:11px 13px;border-radius:16px;gap:6px;font-size:13px}
+#liveArrival b,#waitClock{font-variant-numeric:tabular-nums;font-size:25px;letter-spacing:-.5px}
+#waitClock{display:block;font-size:19px}
+.savedTitle{font-weight:bold;margin:16px 5px 9px}.emptySaved{color:var(--mut);padding:8px}.savedRow .point{white-space:normal;padding:10px 16px}.savedRow button:last-child{color:#ae6900;font-size:20px}.saveTrip{color:var(--a);font-weight:600}.tripTitle button{padding:0 7px}
+</style>
+<div id=tip hidden></div><div id=pickTip hidden></div><div id=streets></div><label id=avoid><input type=checkbox checked onchange="avoid=this.checked;paint()">避免车标重叠</label><div id=map></div><div id=credit>Protomaps · © OpenStreetMap contributors</div><div id=chips></div><aside><button class=primary aria-label="我的位置" onclick="locate()">◎</button><button onclick="fit()" aria-label="全览">⌖</button><button onclick="refresh()" aria-label="刷新">↻</button><button onclick="news()" aria-label="公告">ⓘ</button><button id=langSwitch onclick="switchLanguage()">EN</button></aside>
+<div id=ride hidden></div><section id=sheet><div id=pickBar hidden></div><div id=grip></div><nav id=tabs></nav><div id=status></div><main id=panel></main></section>
+<script src="gl/maplibre-gl.js"></script><script src=leaflet.js></script><script>
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0.25,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:false,markerZoomAnimation:false,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
+
+let R,S,V=[],filter='',tab=0,key='',riding='',state='连接中',bounds,level=1,seq=0
+const route=id=>R.find(r=>r.id==id),stop=id=>S.find(s=>s.id==id),nameOf=id=>stop(id)?.group_name_zh||id,visible=o=>!filter||filter==o.route_id,lines=()=>R.filter(r=>!filter||filter==r.id),type=o=>o.vehicle_type=='BUS'?'大巴':'小巴',dot=r=>'<i style="background:'+r.color+'"></i>',clock=t=>new Date(t).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
+const places=[
+[22.6068025,113.9964439,"创园","Chuang Yuan",15.5,"区域"],
+[22.6030796,113.9938999,"湖畔宿舍区","Lakeside Dorms",15.5,"区域"],
+[22.607199,113.9982158,"慧园","Hui Yuan",15.5,"区域"],
+[22.6076518,113.994911,"荔园","Lychee Hills",15.5,"区域"],
+[22.6111809,113.9973519,"欣园宿舍区","Joy Highland Dorms",15.5,"区域"],
+[22.6048797,113.9942466,"学生宿舍区","Student Dormitories",15.5,"区域"],
+[22.59875275615553,113.9910641569347,"第二科研楼","Research Building 2",16,"科研楼2 科研2 2科研楼"],
+[22.5981269,113.9908743,"第三科研楼","Research Building 3",16,"科研楼3 科研3 3科研楼"],
+[22.6059461,113.9908754,"第三科研楼（北区）","Research Building 3 · North",16,"科研楼3 科研3 3科研楼"],
+[22.59932174085947,113.9915748907359,"第一科研楼","Research Building 1",16,"科研楼1 科研1 1科研楼"],
+[22.60755,113.998638,"创新创业学院","School of Innovation and Entrepreneurship",16.25,""],
+[22.59765486387274,113.9907631537436,"第四科研楼（台州楼）","Research Building 4",16.25,"科研楼4 科研4"],
+[22.603812,113.99042,"工学院","College of Engineering",16.25,""],
+[22.60736451833002,113.9993135696368,"篮球场","Basketball Courts",16.25,""],
+[22.59687557282208,113.994122602933,"理学院","College of Science",16.25,""],
+[22.60443469521305,113.9982713915166,"松禾体育场","Songhe Stadium",16.25,""],
+[22.59966968372195,113.9927883819649,"学生餐厅","Student Canteen",16.25,""],
+[22.60036695712506,113.9931979856845,"一丹图书馆","Yidan Library",16.25,""],
+[22.598165,113.991126,"医学院","School of Medicine",16.25,""],
+[22.5994335,113.9947311,"避世楼","Bishi Building",16.5,""],
+[22.6012564,113.9907409,"材料学院","Materials Science · B2",16.5,""],
+[22.5988846578466,113.9922702841826,"第一教学楼","Lecture Hall 1",16.5,""],
+[22.60185680880889,113.994816978185,"风雨操场","Sports Center",16.5,""],
+[22.604132,113.9910609,"工学院北广场","College of Engineering North Plaza",16.5,""],
+[22.6040863,113.9907466,"工学院北座","Engineering North",16.5,""],
+[22.6027238,113.9913631,"工学院南广场","College of Engineering South Plaza",16.5,""],
+[22.6028501,113.9911357,"工学院南座","Engineering South",16.5,""],
+[22.6044218,113.9919917,"涵泳图书馆","Learning Nexus",16.5,""],
+[22.6001395,113.9908967,"化学与环境工程学院","Chemistry & Environment · B1",16.5,""],
+[22.5980975,113.9919891,"检测中心","Core Research Center",16.5,""],
+[22.59797885174465,113.9933731088948,"琳恩图书馆","Lynn Library",16.5,""],
+[22.5955192,113.9918429,"南科大会堂","SUSTech Hall",16.5,""],
+[22.6004629960415,113.9969043006462,"人文科学学院","School of Humanities",16.5,""],
+[22.60468132052073,113.9991933544682,"润扬体育馆","Runyang Gymnasium",16.5,""],
+[22.59855813834066,113.9956660326321,"商学院","College of Business",16.5,""],
+[22.6042878,113.9952201,"心湖","Mind Lake",16.5,""],
+[22.6107638,113.9970403,"欣园餐堂","Joy Highland Canteen",16.5,""],
+[22.59730826604403,113.9931525947498,"行政楼","SUSTech Administration Building",16.5,""],
+[22.6012036,113.9965534,"学术交流中心","Academic Exchange Center",16.5,""],
+[22.6020144,113.9897686,"学术交流中心（B3）","Academic Exchange Center B3",16.5,""],
+[22.5990026,113.9949623,"智华教学楼","Chi Wah Lecture Hall",16.5,""],
+[22.60204436704687,113.9935577078307,"湖畔宿舍1栋","Dorm 1",17,"学生宿舍1栋 湖畔1栋 1号楼"],
+[22.60256709207901,113.9936615061042,"湖畔宿舍2栋","Dorm 2",17,"学生宿舍2栋 湖畔2栋 2号楼"],
+[22.60313627638934,113.9933563695198,"湖畔宿舍3栋","Dorm 3",17,"学生宿舍3栋 湖畔3栋 3号楼"],
+[22.60355736453147,113.9938187745061,"湖畔宿舍4栋","Dorm 4",17,"学生宿舍4栋 湖畔4栋 4号楼"],
+[22.60387971448749,113.9942119766206,"湖畔宿舍5栋","Dorm 5",17,"学生宿舍5栋 湖畔5栋 5号楼"],
+[22.60360673914736,113.9945108166665,"湖畔宿舍6栋","Dorm 6",17,"学生宿舍6栋 湖畔6栋 6号楼"],
+[22.60422235995791,113.9922616620257,"学生宿舍7栋","Dorm 7",17,"学生宿舍7栋 二期宿舍7栋 7号楼"],
+[22.60470923605414,113.9923175274251,"学生宿舍8栋","Dorm 8",17,"学生宿舍8栋 二期宿舍8栋 8号楼"],
+[22.60450115768556,113.9928876431837,"学生宿舍9栋","Dorm 9",17,"学生宿舍9栋 二期宿舍9栋 9号楼"],
+[22.60484820237446,113.9933109778568,"学生宿舍10栋","Dorm 10",17,"学生宿舍10栋 二期宿舍10栋 10号楼"],
+[22.60503138537687,113.9941226436831,"学生宿舍11栋","Dorm 11",17,"学生宿舍11栋 二期宿舍11栋 11号楼"],
+[22.60545173551884,113.9947209753874,"学生宿舍12栋","Dorm 12",17,"学生宿舍12栋 二期宿舍12栋 12号楼"],
+[22.60443733292754,113.9944537911504,"学生宿舍13栋","Dorm 13",17,"学生宿舍13栋 二期宿舍13栋 13号楼"],
+[22.60467356198323,113.9949806225423,"学生宿舍14栋","Dorm 14",17,"学生宿舍14栋 二期宿舍14栋 14号楼"],
+[22.60504180349547,113.9952891995979,"学生宿舍15栋","Dorm 15",17,"学生宿舍15栋 二期宿舍15栋 15号楼"],
+[22.60526760762141,113.99577840247,"学生宿舍16栋","Dorm 16",17,"学生宿舍16栋 二期宿舍16栋 16号楼"],
+[22.60570880221054,113.9958687225845,"学生宿舍17栋","Dorm 17",17,"学生宿舍17栋 二期宿舍17栋 17号楼"],
+[22.60645615496597,113.9974300807139,"创园1栋","Chuang Yuan 1",17.25,"创园1栋"],
+[22.60629682009857,113.9973344142933,"创园2栋","Chuang Yuan 2",17.25,"创园2栋"],
+[22.60644601606944,113.9968632570269,"创园4栋","Chuang Yuan 4",17.25,"创园4栋"],
+[22.60729882670885,113.9963998056258,"创园5栋","Chuang Yuan 5",17.25,"创园5栋"],
+[22.60701162881869,113.9963385227664,"创园6栋","Chuang Yuan 6",17.25,"创园6栋"],
+[22.60671501752677,113.9962267952793,"创园7栋","Chuang Yuan 7",17.25,"创园7栋"],
+[22.60745060405609,113.9957634599221,"创园8栋","Chuang Yuan 8",17.25,"创园8栋"],
+[22.60715452726275,113.9956686449012,"创园9栋","Chuang Yuan 9",17.25,"创园9栋"],
+[22.60686719416151,113.9956031349589,"创园10栋","Chuang Yuan 10",17.25,"创园10栋"],
+[22.60697534450349,113.9985240265514,"慧园1栋","Hui Yuan 1",17.25,"慧园1栋"],
+[22.60783775980513,113.9986105034714,"慧园2栋","Hui Yuan 2",17.25,"慧园2栋"],
+[22.60699275821627,113.9982101484446,"慧园3栋","Hui Yuan 3",17.25,"慧园3栋"],
+[22.60767940283904,113.9982989211118,"慧园4栋","Hui Yuan 4",17.25,"慧园4栋"],
+[22.60702201431165,113.9979000630204,"慧园5栋","Hui Yuan 5",17.25,"慧园5栋"],
+[22.60766155499116,113.9979821184581,"慧园6栋","Hui Yuan 6",17.25,"慧园6栋"],
+[22.60636293907001,113.9979414860913,"慧园7栋","Hui Yuan 7",17.25,"慧园7栋"],
+[22.60700091013526,113.9950113421513,"荔园1栋","Lychee 1",17.25,"荔园1栋"],
+[22.60730764195983,113.9950636225548,"荔园2栋","Lychee 2",17.25,"荔园2栋"],
+[22.60762328091417,113.9951584942216,"荔园3栋","Lychee 3",17.25,"荔园3栋"],
+[22.60731224355823,113.9945415511727,"荔园4栋","Lychee 4",17.25,"荔园4栋"],
+[22.60771970512268,113.9945731132471,"荔园6栋","Lychee 6",17.25,"荔园6栋"],
+[22.60815940114856,113.9945899115783,"荔园7栋","Lychee 7",17.25,"荔园7栋"],
+[22.60832151568041,113.9949128536457,"荔园8栋","Lychee 8",17.25,"荔园8栋"],
+[22.60803107161255,113.9951178755016,"荔园9栋","Lychee 9",17.25,"荔园9栋"],
+[22.61077469869861,113.9969860541597,"欣园5栋","Joy Highland 5",17.25,"欣园5栋"],
+[22.61091646294405,113.9975874687464,"欣园宿舍1栋","Joy Highland 1",17.25,"欣园1栋"],
+[22.61112280100105,113.9973705751732,"欣园宿舍2栋","Joy Highland 2",17.25,"欣园2栋"],
+[22.61133731708208,113.9971450848699,"欣园宿舍3栋","Joy Highland 3",17.25,"欣园3栋"],
+[22.61151333399933,113.9969120450964,"欣园宿舍4栋","Joy Highland 4",17.25,"欣园4栋"],
+[22.604338,113.996477,"湖畔公园","Lakeside Park",18,""],
+[22.60291952355365,113.997065373439,"教师公寓1栋","Faculty Apartment 1",18,""],
+[22.60313589497749,113.9976508912237,"教师公寓2栋","Faculty Apartment 2",18,""],
+[22.60249947987196,113.9972184049903,"教师公寓3栋","Faculty Apartment 3",18,""],
+[22.60269478730844,113.99770184724,"教师公寓4栋","Faculty Apartment 4",18,""],
+[22.60205395553942,113.9972808439828,"教师公寓5栋","Faculty Apartment 5",18,""],
+[22.60221440188855,113.9979024750906,"教师公寓6栋","Faculty Apartment 6",18,""],
+[22.6033368,113.9941179,"树德书院活动室","Shude College Activity Room",18,""],
+[22.6025022,113.9939942,"致诚书院活动室","Zhicheng College Activity Room",18,""],
+[22.6021022,113.9939886,"致仁书院活动室","Zhiren College Activity Room",18,""],
+[22.60163313339219,113.9974939333906,"专家楼1栋","Guest House 1",18,""],
+[22.6017726719234,113.9980828983785,"专家楼2栋","Guest House 2",18,""],
+[22.59820964385288,113.9908425567642,"生物楼","Biology Bldg",17,""],
+[22.60131854499912,113.9965436196498,"行政楼2","Administration Bldg 2",17,""],
+[22.59998770717294,113.9923345196037,"南科大中心","SUSTech Center",17,""],
+[22.59755416724839,113.9918579476737,"第二教学楼","Lecture Hall 2",17,""],
+[22.59899611118461,113.9949015660505,"第三教学楼","Lecture Hall 3",17,""],
+[22.60905973757128,113.998763139297,"网球场","Tennis Courts",17,""],
+[22.60088083905487,113.9981621920037,"棒球场","Baseball Field",17,""],
+[22.59560217717079,113.9944801104224,"一号门","Gate1",17,""],
+[22.59732218938587,113.9965006148086,"二号门","Gate2",17,""],
+[22.60012903298195,113.9995141167612,"三号门","Gate3",17,""],
+[22.59964122261607,114.0024938223459,"四号门","Gate4",17,""],
+[22.60500289590148,113.9898698482805,"五号门","Gate5",17,""],
+[22.5996927843014,113.9916634797894,"六号门","Gate6",17,""],
+[22.59739021525446,113.9901767710489,"七号门","Gate7",17,""]
+]
+const labels=L.layerGroup().addTo(m)
+let activeStops=[]
+function labelMap(){
+labels.clearLayers();if(focusId){if(referenceReady)referenceMap.getSource("platforms")?.setData(fc([]));return}if(referenceReady){syncStops();return}
+let z=m.getZoom(),used=[];const shown=new Set()
+function free(pt,w,h){
+let box=L.bounds(pt.subtract([w/2,h/2]),pt.add([w/2,h/2]))
+if(used.some(b=>b.intersects(box)))return false
+used.push(box);return true}
+for(let [x,y,cn,en,minZ,tags] of places){
+let landmark=['行政楼','一丹图书馆','工学院','欣园餐堂','松禾体育场','第一科研楼','学生宿舍区'].includes(cn)
+if(tags=='区域'&&z>=17||cn=='工学院'&&z>=17)continue
+if(z<minZ&&!(landmark&&(tab==3||z>=15.75)))continue
+let pos=L.latLng(x,y),p=m.latLngToLayerPoint(pos)
+if(!free(p,Math.max(en.length*5.85,cn.length*13)+9,33))continue
+shown.add(cn);L.marker(pos,{interactive:false,keyboard:false,zIndexOffset:-2000,icon:L.divIcon({className:'poi',iconSize:[250,30],html:cn+'<span>'+en+'</span>'})}).addTo(labels)}
+if(tab==3)return;let seen=new Set()
+for(let s of activeStops){if(z<15.5&&!["欣园总站","行政楼","工学院","三号门","二号门","学生宿舍","荔园","科研楼"].includes(s.group_name_zh))continue;
+let q=m.latLngToLayerPoint(ll(s)),name=s.group_name_zh
+if(seen.has(name)||shown.has(name)||shown.has(name+"区"))continue
+for(let dir of [1,-1]){
+let w=name.length*12+14
+if(!free(q.add([dir*(w/2+8),0]),w,23))continue
+L.tooltip({permanent:true,direction:dir==1?'right':'left',offset:[dir*5,0]}).setLatLng(ll(s)).setContent(esc(name)).addTo(labels)
+seen.add(name);break}}
+}
+function fit(keep=false){if(focusId){frameFocus();return}if(tab==3&&trip&&journeyLayer.getLayers().length){displayTrip(tripMode);return}m.invalidateSize({pan:false});if(!keep&&!picking)size(1);m.fitBounds(bounds,{paddingTopLeft:[45,88],paddingBottomRight:[56,innerHeight*.40+54],animate:false})}
+function choose(id){exitFocus(false);filter=id==filter?'':id;draw();fit();page(0)}
+function draw(){
+$('chips').innerHTML=[{id:'',name_zh:'全部'},...R].map(r=>'<button class="'+(r.id==filter?'on':'')+'" onclick="choose(\''+r.id+'\')">'+(r.id?dot(r):'')+esc(r.name_zh)+'</button>').join('')
+paths.clearLayers();corridor.addTo(paths);bounds=L.latLngBounds([]);let ids=new Set()
+for(let r of lines())for(let d of r.directions){
+let pts=JSON.parse(d.geometry_json||'[]').map(([x,y])=>project(x,y));if(!pts.length)pts=d.stops.map(ll)
+bounds.extend(L.latLngBounds(pts));
+d.stops.forEach(s=>ids.add(s.id))}
+activeStops=S.filter(s=>ids.has(s.id))
+for(let s of activeStops)L.marker(ll(s),{icon:L.divIcon({className:'stopPin',iconSize:[26,26]}),title:s.group_name_zh,zIndexOffset:-1000}).addTo(paths).on('click',()=>station(s.id))
+if(m.getZoom()!=null){renderLanes();labelMap()}
+paint()}
+function next(v){return esc(nameOf(v.current_position?.next_stop_id)||v.next_stop_name||'暂无站点信息')}
+function paint(){
+cars.clearLayers();let list=V.filter(visible)
+$('status').textContent=state+'  ·  '+list.length+' 辆运行中 · 位置推算'
+if(!focusId)vehicles(list)
+rideBanner()
+}
+function toStation(){let s=stop(key);choosePoint("B",{name:s.group_name_zh+" "+s.name_zh+" 站台",pt:ll(s)})}
+function header(n){pendingFavorite=false;resetGuidance();exitFocus();seq++;tab=n;planId++;clearDraft();rideBanner()
+$('avoid').hidden=n==3||!!riding||!!alertState;if(n==3){paths.remove();cars.remove()}else{journeyLayer.clearLayers();paths.addTo(m);cars.addTo(m)}
+labelMap();key='';$('tabs').innerHTML=['线路','站点','时刻表','导航'].map((t,i)=>'<button class="'+(n==i?'on':'')+'" onclick="page('+i+')">'+t+'</button>').join('');$('panel').scrollTop=0}
+function show(h){$('panel').innerHTML=h}
+function page(n){header(n);if(n==0)home();if(n==1){show('<input placeholder="搜索站名" oninput="stations(this.value)"><div id=results></div>');stations('')}if(n==2)schedule();if(n==3){if(alertState&&watchBus&&trip?.buses.includes(watchBus)){trip.bus=watchBus;displayTrip('bus',true)}else editRoute()}}
+function home(){show(lines().map(r=>'<article onclick="detail(\''+r.id+'\')"><strong class=right>'+V.filter(v=>v.route_id==r.id).length+' 辆　›</strong><b>'+dot(r)+esc(r.name_zh)+'　'+esc(r.directions.map(d=>d.name_zh).join(' / '))+'</b><br><small>'+esc(r.service_time)+'</small></article>').join(''))}
+function detail(id){header(0);key=id;size(2);let r=route(id);show('<button onclick="page(0);size(1)">‹ 返回线路</button>'+r.directions.map(d=>'<article><b>'+dot(r)+esc(r.name_zh+' '+d.name_zh)+'</b>'+d.stops.map((s,i)=>'<div style="padding:12px" onclick="station(\''+s.id+'\')"><strong>'+(i+1)+'</strong>　'+esc(nameOf(s.id))+'</div>').join('')+'</article>').join(''))}
+function stations(q){$('results').innerHTML=S.filter(s=>s.group_name_zh.includes(q)&&s.directions.some(visible)).map(s=>'<article onclick="station(\''+s.id+'\')"><b>'+esc(s.group_name_zh+' '+s.name_zh)+'</b><br><small>'+esc(s.directions.map(d=>d.route_name_zh+' '+d.direction_name_zh).join(' · '))+'</small></article>').join('')}
+function station(id){header(1);key=id;size(1);show("读取到站信息…");m.setView(ll(stop(id)),Math.max(17,m.getZoom()),{animate:false});m.panBy([0,innerHeight*.14],{animate:false});arrive(id)}
+async function arrive(id){let token=seq,s=stop(id),h='<article><button class=right onclick="toStation()">去这里</button><b>'+esc(s.group_name_zh+' '+s.name_zh)+' 站台</b><br><small>'+esc(s.directions.map(d=>d.route_name_zh+' '+d.direction_name_zh).join(' · '))+'</small></article>'
+try{let a=await api('arrivals/'+encodeURIComponent(id));h+=a.arrivals.filter(visible).map(o=>{let t=o.estimated_arrival_at||o.predicted_arrival_at||o.planned_arrival_at;return '<article><strong class=right>'+(t?(o.source=='planned'||t==o.planned_arrival_at?'计划 ':'预计 ')+clock(t):'暂无预测')+'</strong>'+esc(o.route_name_zh+' '+o.direction_name_zh)+'</article>'}).join('')||'暂无到站预测'}catch{h+='到站数据不可用，请刷新'}if(token==seq)show(h)}
+async function schedule(){let token=seq,date=day(),h='<article><b>'+date+' · 始发时间</b><br><small>北京时间　绿色标记下一班</small></article>'
+show('正在读取班次…')
+try{let rows=await api('schedules?date='+date);h+=rows.filter(visible).map(x=>{let times=x.departure_times,nextTime=times.find(t=>t>=clock(Date.now()).slice(0,5));return '<article><b>'+esc(x.route_name_zh+' '+x.direction_name_zh)+' · '+type(x)+'</b><p>'+esc(nameOf(x.actual_start_stop_id)+' → '+nameOf(x.actual_end_stop_id))+'</p>'+times.map(t=>'<time '+(t==nextTime?'style="background:#006957;color:white"':'')+'>'+esc(t)+'</time>').join('')+'</article>'}).join('')||'今日暂无班次'}catch{h+='校内班次加载失败，请刷新'}
+if(token==seq)show(h+'<article><b>校外线路 · 静态时刻表</b><p>南山智园线 · 仅工作日<br>欣园 → 南山智园 C1　07:30<br>返程　18:30</p><strong>集悦城 → 六号门</strong><p>工作日　07:30、08:00、08:30、13:30、14:00<br>周末及节假日　09:00、09:30</p><strong>六号门 → 集悦城</strong><p>工作日　12:00、12:30、18:30、19:30、20:20、21:00、21:30、22:00<br>周末及节假日　12:00、15:00、22:00</p><small>南科手册 · 2026-11-09 起执行</small></article>')}
+async function news(){header(-1);size(1);let token=seq,h='';try{h=(await api('notices')).map(n=>'<article>'+esc(n.title_zh||n.title)+'<br>'+esc(n.content_zh||n.content)+'</article>').join('')||'暂无公告'}catch{h='公告读取失败'}if(token==seq)show('<b>运营公告</b><p>'+h+'</p><small>南科校巴 2.1 · 非官方应用<br>数据来自 buseta.sustcra.com 和南科手册<br>南科手册 · Protomaps · MapLibre · © OpenStreetMap contributors<br>openstreetmap.org/copyright · ODbL · Leaflet<br>前台每 10 秒刷新，车标为沿线路推算位置。超过 24 秒停止推算。</small><p><button onclick="mapUpdate()">更新步行路网</button></p>')}
+let busy=false
+async function refresh(manual=true){if(busy||document.hidden)return;busy=true;$('status').textContent='正在更新…'
+try{let rows=(await api('vehicles/all')).filter(v=>v.operating&&route(v.route_id));V=rows.filter(v=>Math.abs(Date.now()/1000-v.source_time)<120);recordObservations(V);state=(rows.length>V.length?'已隐藏过期车辆 · ':'')+clock(Date.now())+' 更新'}catch{V=[];state='实时数据不可用'}busy=false;paint();liveBus()
+if(tab==0&&!key)home();if(key.startsWith('@'))card(key.slice(1));if(tab==1&&key)arrive(key);if(manual&&tab==2)schedule()}
+function back(){if(picking){editRoute();size(1);return true}if(level==2){size(1);return true}if(key||tab!=0){page(0);return true}if(filter){choose(filter);return true}return false}
+</script><script src=path.js></script><script src=campus.js></script><script src=travel.js></script><script src=streets.js></script><script src=lanes.js></script><script src=picker.js></script><script src=alerts.js></script><script src=progress.js></script><script src=focus.js></script><script src=estimates.js></script><script src=guide.js></script><script src=seed.js></script><script src=predict.js></script><script src=motion.js></script><script src=language.js></script><script>
+Promise.all([get('roads.json'),get('areas.json')]).then(([roads,areas])=>renderCampus(roads,areas)).catch(()=>toast('校园路网载入失败'))
+Promise.all([get('routes'),get('stops')]).then(async a=>{[R,S]=a;R.sort((a,b)=>b.id[0].localeCompare(a.id[0])||a.id.localeCompare(b.id));draw();let touched=false;new ResizeObserver(()=>{m.invalidateSize({pan:false});if(!touched&&tab==0&&!filter&&!key)fit(true)}).observe($("map"));$('map').addEventListener("pointerdown",()=>touched=true,{once:true});fit();setTimeout(()=>{if(!touched&&tab==0&&!key&&!filter)fit(true)},550);m.on('zoomend',redrawMap);renderLanes();streets();labelMap();page(0);refresh();setInterval(()=>refresh(false),10000);document.onvisibilitychange=()=>refresh(false)})
+</script>
+
+
+
