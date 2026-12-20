@@ -4,7 +4,36 @@
 
 **Android 8.0+** · **1 路 / 2 路 / K1 / K2** · **中文 / English** · 非官方应用
 
-[使用指南](#使用指南) · [构建 APK](#构建-apk) · [测试](#测试) · [English](#english)
+**[下载南科校巴地图版 2.2.0 APK · 1.42 MiB](https://raw.githubusercontent.com/jason51108/sustech-campus-bus/42577525c5c02275560a5bfa4383479f526b68c5/Bus-2.2.0.apk)**
+
+[安装步骤](#安装步骤) · [使用指南](#使用指南) · [构建 APK](#构建-apk) · [测试](#测试) · [English](#english)
+
+## 安装步骤
+
+1. 在 Android 8.0 或更高版本的手机上，点击上方下载链接，保存 `Bus-2.2.0.apk`。
+2. 在浏览器的下载列表或文件管理器中打开 APK。若系统提示需要授权，进入「设置」，为刚才打开文件的浏览器或文件管理器开启「允许来自此来源的应用」。
+3. 返回安装界面，点击「安装」或「更新」。完成后可关闭刚才的安装授权。打开「南科校巴」，即可在线查看车辆。使用「我的位置」时再授权定位，需要到站提醒时允许通知。
+
+> **已有旧版？** 地图版包名为 `cn.nanke.busmap`，与旧看板版可共存。请使用本页下载链接，旧版 Releases 中也有同名版本号。若提示签名不一致，请先核对安装来源，卸载会清除本机收藏。
+
+<details>
+<summary>核对 APK 文件</summary>
+
+此文件为调试签名构建，版本代码为 15。下载后可用 PowerShell 运行 `Get-FileHash .\Bus-2.2.0.apk -Algorithm SHA256`，与下方结果比对。
+
+```text
+989ADE5599E4BB491E57AC55BEDC24A1551D257F324F54D5B75A35CFF09F88F0
+```
+
+</details>
+
+## 界面预览
+
+| 线路总览 | 少步行导航 |
+| :---: | :---: |
+| <img src="docs/overview.png" width="280" alt="校园地图上的校巴位置、行驶线路和运行车辆数"> | <img src="docs/journey.png" width="280" alt="商学院到湖畔宿舍五栋的路线对比，选中二号门至学生宿舍北的少步行方案"> |
+
+截图使用地图版 2.2.0 的本地界面和历史班次演示。右图中，从二号门上车比从科研楼上车少走 317 米。实际班次和到站时间请以打开应用时的查询结果为准。
 
 ## 使用指南
 
@@ -69,11 +98,10 @@ node selection-test.cjs
 
 ## English
 
+[Download the Android 2.2.0 map edition APK](https://raw.githubusercontent.com/jason51108/sustech-campus-bus/42577525c5c02275560a5bfa4383479f526b68c5/Bus-2.2.0.apk) on an Android 8.0+ device. Open the file from Downloads, allow installation from that browser or file manager if prompted, then tap **Install** or **Update**. You can revoke the installation permission afterward.
+
 SUSTech Campus Bus is an unofficial Android app for Southern University of Science and Technology. Choose an origin and destination to compare walking with up to four direct shuttle options. Tap a vehicle to see its remaining route in color. Save frequent trips to recalculate them when you travel again.
 
 Departure times refer to the route origin. The countdown estimates arrival at your boarding stop. Vehicle reports arrive roughly every ten seconds. Between reports the app predicts movement and corrects it as new data arrives. Boarding and alighting alerts aim to give about one minute of notice. Network and notification restrictions may delay alerts.
 
 Build on Windows with PowerShell 7, JDK 17, Android SDK 35, Build Tools 35.0.0 and a standard Android debug keystore. Run `./build.ps1` to produce `outputs/Bus.apk`. This map edition uses a different application ID from the former dashboard edition. In-place updates require matching application IDs and signatures.
-
-
-
