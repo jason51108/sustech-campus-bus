@@ -53,6 +53,11 @@ aside{gap:6px}aside button{width:42px;height:42px;min-height:42px}
 
 #streets{position:fixed;inset:0;pointer-events:none;visibility:hidden}
 #map.over-street{background:none!important}
+.leaflet-viewport-pane{z-index:610;pointer-events:none}
+.leaflet-viewport-pane .leaflet-marker-icon{visibility:hidden}
+.leaflet-viewport-pane .stopPin{display:grid;place-items:center}
+.leaflet-viewport-pane .stopPin:before{margin:0}
+.gpsPin:before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(2 * var(--accuracy));height:calc(2 * var(--accuracy));border-radius:50%;border:1px solid #3173ef;background:#3173ef17}
 .bus{border:2px solid white;font-size:14px;line-height:28px;border-radius:12px}
 .stopPin:before{border:1.5px solid white;background:#42454a;box-shadow:0 0 2px #0006}
 #langSwitch{font-size:15px;font-weight:700}
@@ -84,7 +89,7 @@ html[lang=en] .travelModes small{font-size:10px}
 <div id=tip hidden></div><div id=pickTip hidden></div><div id=streets></div><div id=map></div><div id=credit>Protomaps · © OpenStreetMap contributors</div><div id=chips></div><aside><button class=primary aria-label="我的位置" onclick="locate()">◎</button><button onclick="fit()" aria-label="全览">⌖</button><button onclick="refresh()" aria-label="刷新">↻</button><button onclick="news()" aria-label="公告">ⓘ</button><button id=langSwitch onclick="switchLanguage()">EN</button><button id=themeSwitch onclick="cycleTheme()" aria-label="切换主题">◐</button></aside>
 <div id=ride hidden></div><section id=sheet><div id=pickBar hidden></div><div id=grip></div><nav id=tabs></nav><div id=status></div><main id=panel></main></section>
 <script src="gl/maplibre-gl.js"></script><script src=leaflet.js></script><script>
-const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0.25,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:true,markerZoomAnimation:true,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:false,markerZoomAnimation:false,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
 
 let R,S,V=[],filter='',tab=0,key='',riding='',state='连接中',bounds,level=1,seq=0
 const route=id=>R.find(r=>r.id==id),stop=id=>S.find(s=>s.id==id),nameOf=id=>stop(id)?.group_name_zh||id,visible=o=>!filter||filter==o.route_id,lines=()=>R.filter(r=>!filter||filter==r.id),type=o=>o.vehicle_type=='BUS'?'大巴':'小巴',dot=r=>'<i style="background:'+r.color+'"></i>',clock=t=>new Date(t).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
@@ -239,12 +244,12 @@ let pts=JSON.parse(d.geometry_json||'[]').map(([x,y])=>project(x,y));if(!pts.len
 bounds.extend(L.latLngBounds(pts));
 d.stops.forEach(s=>ids.add(s.id))}
 activeStops=S.filter(s=>ids.has(s.id))
-for(let s of activeStops)L.marker(ll(s),{icon:L.divIcon({className:'stopPin',iconSize:[26,26]}),title:s.group_name_zh,zIndexOffset:-1000}).addTo(paths).on('click',()=>station(s.id))
+for(let s of activeStops)new ViewportMarker(ll(s),{icon:L.divIcon({className:'stopPin',iconSize:[26,26]}),title:s.group_name_zh,zIndexOffset:-1000}).addTo(paths).on('click',()=>station(s.id))
 if(m.getZoom()!=null){renderLanes();labelMap()}
 paint()}
 function next(v){return esc(nameOf(v.current_position?.next_stop_id)||v.next_stop_name||'暂无站点信息')}
 function paint(){
-cars.clearLayers();let list=V.filter(visible)
+let list=V.filter(visible)
 $('status').textContent=state+'  ·  '+list.length+' 辆运行中 · 位置推算'
 if(!focusId)vehicles(list)
 rideBanner()
@@ -271,7 +276,7 @@ async function refresh(manual=true){if(busy||document.hidden)return;busy=true;$(
 try{let rows=(await api('vehicles/all')).filter(v=>v.operating&&route(v.route_id));V=rows.filter(v=>Math.abs(Date.now()/1000-v.source_time)<120);recordObservations(V);state=(rows.length>V.length?'已隐藏过期车辆 · ':'')+clock(Date.now())+' 更新'}catch{V=[];state='实时数据不可用'}busy=false;paint();liveBus()
 if(tab==0&&!key)home();if(key.startsWith('@'))card(key.slice(1));if(tab==1&&key)arrive(key);if(manual&&tab==2)schedule()}
 function back(){if(picking){editRoute();size(1);return true}if(level==2){size(1);return true}if(key||tab!=0){page(0);return true}if(filter){choose(filter);return true}return false}
-</script><script src=path.js></script><script src=campus.js></script><script src=travel.js></script><script src=streets.js></script><script src=lanes.js></script><script src=picker.js></script><script src=alerts.js></script><script src=progress.js></script><script src=focus.js></script><script src=estimates.js></script><script src=guide.js></script><script src=seed.js></script><script src=predict.js></script><script src=motion.js></script><script src=language.js></script><script>
+</script><script src=path.js></script><script src=campus.js></script><script src=travel.js></script><script src=streets.js></script><script src=lanes.js></script><script src=picker.js></script><script src=alerts.js></script><script src=progress.js></script><script src=focus.js></script><script src=estimates.js></script><script src=guide.js></script><script src=seed.js></script><script src=predict.js></script><script src=motion.js></script><script src=map-frame.js></script><script src=language.js></script><script>
 Promise.all([get('roads.json'),get('areas.json')]).then(([roads,areas])=>renderCampus(roads,areas)).catch(()=>toast('校园路网载入失败'))
 Promise.all([get('routes'),get('stops')]).then(async a=>{[R,S]=a;R.sort((a,b)=>b.id[0].localeCompare(a.id[0])||a.id.localeCompare(b.id));draw();let touched=false;new ResizeObserver(()=>{m.invalidateSize({pan:false});if(!touched&&tab==0&&!filter&&!key)fit(true)}).observe($("map"));$('map').addEventListener("pointerdown",()=>touched=true,{once:true});fit();setTimeout(()=>{if(!touched&&tab==0&&!key&&!filter)fit(true)},550);m.on('zoomend',redrawMap);renderLanes();streets();labelMap();page(0);refresh();setInterval(()=>refresh(false),10000);document.onvisibilitychange=()=>refresh(false)})
 </script>

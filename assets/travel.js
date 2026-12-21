@@ -12,8 +12,7 @@ function positionFix(lat,lng,accuracy,time){
  gps.clearLayers()
  
  if(!inside(positionNow.pt)){if(!follow)return;positionError('位置在校园路网外，请选择校内起点');return}
- L.circle(positionNow.pt,{radius:Math.min(accuracy,250),color:'#3173ef',weight:1,fillOpacity:.09,interactive:false}).addTo(gps)
- L.marker(positionNow.pt,{icon:L.divIcon({className:'gpsPin',iconSize:[16,16]}),interactive:false,zIndexOffset:3000}).addTo(gps)
+ new ViewportMarker(positionNow.pt,{accuracy:Math.min(accuracy,250),keyboard:false,icon:L.divIcon({className:'gpsPin',iconSize:[16,16]}),interactive:false,zIndexOffset:3000}).addTo(gps)
  if(follow){
  const resume=pendingFavorite;pendingFavorite=false;follow=false;if(resume==="B")toPoint=positionNow;else fromPoint=positionNow
  if(tab==3){trip=null;journeyLayer.clearLayers();editRoute()}

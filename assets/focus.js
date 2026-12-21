@@ -78,7 +78,7 @@ function focusedMap(info){
  }
  focusBounds=ext
  const marker=L.marker(movingPoint(v),{interactive:false,zIndexOffset:4000,icon:L.divIcon({className:'selectedCar',iconSize:[40,40],html:'<div class=bus style="background:'+(r.id.startsWith('k')?'#146da9':'#bd4615')+'">'+esc(r.name_zh.replace(' 路',''))+'</div>'})}).addTo(trackLayer)
- followMarker(trackLayer,marker,v,null,null,null,segments)
+ followMarker(trackLayer,marker,v,segments)
 }
 function card(id){
  const info=focusData(id),{v,r,d,progress:p}=info
@@ -95,7 +95,6 @@ function card(id){
 }
 m.on('moveend',()=>{if(focusId&&!focusCanvas)focusedMap()})
 
-// The overlay shares the GL host's CSS transform during animated zoom.
 // On pinch frames, project every feature with the camera that just rendered.
 let focusCanvas=null,focusScene=null
 function stopFocusCanvas(){
@@ -118,6 +117,7 @@ function startFocusCanvas(scene){
 }
 function drawFocusFrame(){
  if(!focusScene||!focusCanvas||document.hidden)return
+ if(typeof streetFramePending!=='undefined'&&streetFramePending)return
  const {v,r,d,p}=focusScene
  const {pt,s}=tracker.sample(v,Date.now()/1000)
  const width=focusCanvas.clientWidth,height=focusCanvas.clientHeight

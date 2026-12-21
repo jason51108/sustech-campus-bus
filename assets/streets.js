@@ -40,6 +40,7 @@ function syncStops(){
 function revertMap(){
  if(streetFailed)return
  if(campusData)renderCampus(...campusData);streetFailed=true;referenceReady=false
+ streetVisible=false;streetFramePending=false;drawMapFrame()
  $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);renderLanes();labelMap();if(focusId)focusedMap()
 }
 async function streets(){
@@ -48,38 +49,13 @@ async function streets(){
  if(requestedNight!==night)style=await get('gl/'+(night?'dark':'light')+'-style.json')
  const c=m.getCenter()
  maplibregl.setWorkerCount?.(1)
- const gl=referenceMap=new maplibregl.Map({container:'streets',interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
+ const gl=referenceMap=new maplibregl.Map({container:'streets',trackResize:false,interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
  
  return {url}
  }})
  gl.getCanvas().addEventListener('webglcontextlost',revertMap)
  gl.on('error',e=>console.warn('Basemap',e.error?.message))
- function sync(){
- if(streetFailed)return
- let p=m.getCenter()
- gl.jumpTo({center:[p.lng,p.lat],zoom:m.getZoom()-1})
- }
- // The GL canvas sits outside Leaflet's map pane. Mirror its animated
- // transform until the final camera position is committed on zoomend.
- const host=$('streets')
- let animating=false
- m.on('zoomanim',({center,zoom})=>{
-  if(streetFailed)return
-  const scale=m.getZoomScale(zoom)
-  const offset=m.getSize().divideBy(2).subtract(m.latLngToContainerPoint(center).multiplyBy(scale))
-  animating=true
-  host.style.transformOrigin='0 0'
-  host.style.transition='transform .25s cubic-bezier(0,0,.25,1)'
-  host.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+scale+')'
- })
- m.on('zoomend',()=>{
-  if(!animating)return
-  animating=false
-  host.style.transition='none'
-  host.style.transform=''
-  sync()
- })
- m.on('move',()=>{if(!animating)sync()});m.on('resize',()=>{gl.resize();sync()})
+ const sync=connectStreetCamera(gl)
  gl.on('style.load',()=>{
  if(streetFailed)return
  for(const [key,sz,minzoom] of [['extra',11,15.5],['bldg',11,12],['gate',10,12],['platforms',12,16.5]]){
@@ -89,7 +65,7 @@ async function streets(){
  gl.addLayer({id:key+'-text',type:'symbol',source:key,minzoom,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':sz,'text-anchor':'top','text-offset':[0,station?1:gate?.6:.3],'text-max-width':station?7:10,'text-padding':3,'symbol-sort-key':['get','rank']},paint:{'text-color':night?'#ebebf5':'#333','text-halo-width':station?2:1,'text-halo-color':night?'#202127':'#fff'}})
  }
  referenceReady=true;sync();renderLanes();labelMap()
- gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible';if(focusId)focusedMap()}})
+ gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible';streetVisible=true;drawMapFrame();if(focusId)focusedMap()}})
  })
  setTimeout(()=>{if(!$('map').classList.contains('over-street'))revertMap()},12000)
  }catch(e){console.warn('map init',e);revertMap()}

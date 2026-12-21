@@ -12,10 +12,10 @@ function recordObservations(rows){
  try{localStorage.setItem('stationStats-v1',JSON.stringify(tracker.stats))}catch{}
 }
 function movingPoint(v){return tracker.sample(v,Date.now()/1000).pt}
-function followMarker(layer,marker,v,offset,leader,anchor,segments){
+function followMarker(layer,marker,v,segments){
  let group=bindings.get(layer)
  if(!group){group=new Map();bindings.set(layer,group)}
- group.set(v.id,{v,marker,offset,leader,anchor,segments})
+ group.set(v.id,{v,marker,segments})
  return marker
 }
 let frameTime=0
@@ -25,6 +25,7 @@ function animateVehicles(ts){
  frameTime=ts
  if(typeof focusCanvas!=='undefined'&&focusCanvas)drawFocusFrame()
  let now=Date.now()/1000
+ if(typeof updateCarPositions==='function')updateCarPositions(now)
  for(let [layer,group] of bindings){
  if(!m.hasLayer(layer))continue
  for(let [id,b] of group){
@@ -34,9 +35,7 @@ function animateVehicles(ts){
  const {pt,s}=tracker.sample(v,now)
  if(b.last&&distance(pt,b.last)<.04)continue
  b.last=pt
- let pos=b.offset?m.layerPointToLatLng(m.latLngToLayerPoint(pt).add(b.offset)):pt
- b.marker.setLatLng(pos)
- if(b.leader){b.leader.setLatLngs([pt,pos]);b.anchor.setLatLng(pt)}
+ b.marker.setLatLng(pt)
  if(b.segments&&s!=null){
  let {past,ahead,shape}=b.segments
  past.setLatLngs(shape.section(0,s));ahead.setLatLngs(shape.section(s,shape.length))

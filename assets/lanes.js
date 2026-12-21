@@ -77,22 +77,5 @@ function renderLanes(){
  for(let outer of [true,false])for(let [pts,color] of out){
  L.polyline(pts,{renderer:pen,color:outer?(night?'#272a30':'#fff'):color,weight:w+(outer?2.3:0),lineJoin:'round',lineCap:'round',smoothFactor:0,interactive:false}).addTo(corridor)}
 }
-function vehicles(list){
- let occupied=[]
- for(let v of list){
- let point=movingPoint(v),orig=m.latLngToLayerPoint(point),dest=orig,leader,anchor
- for(let i=0;i<25&&occupied.some(p=>p.distanceTo(dest)<34);i++){
- let angle=i*Math.PI/3,rad=36*(1+Math.floor(i/6))
- dest=orig.add([rad*Math.cos(angle),rad*Math.sin(angle)])}
- occupied.push(dest)
- if(orig.distanceTo(dest)>1){
- leader=L.polyline([point,m.layerPointToLatLng(dest)],{color:'#455560',weight:1.7,dashArray:'3 3',interactive:false}).addTo(cars)
- anchor=L.circleMarker(point,{radius:3,weight:1,color:'#fff',fillColor:route(v.route_id).color,fillOpacity:1,interactive:false}).addTo(cars)}
- let r=route(v.route_id)
- let marker=L.marker(m.layerPointToLatLng(dest),{icon:L.divIcon({className:'',iconSize:[32,32],html:'<div class=bus style="background:'+(r.id.startsWith('k')?'#146da9':'#bd4615')+'">'+esc(r.name_zh.replace(' 路',''))+'</div>'})}).addTo(cars).on('click',()=>vehicle(v.id))
- followMarker(cars,marker,v,leader?dest.subtract(orig):null,leader,anchor)
- }
-}
-function redrawMap(){renderLanes();labelMap();paint()}
-
-corridor.on("add remove",syncLaneVisibility)
+function redrawMap(){if(!referenceReady){renderLanes();labelMap()}}
+corridor.on('add remove',syncLaneVisibility)
