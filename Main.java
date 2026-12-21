@@ -69,10 +69,13 @@ public class Main extends Activity{
  @JavascriptInterface public void stop(){runOnUiThread(()->{tracking=false;halt();});}
  }
 
- public void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);setContentView(w);
+ public void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE|android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);setContentView(w);
+ int top=getResources().getIdentifier("status_bar_height","dimen","android"); final int inset=top>0?Math.round(getResources().getDimensionPixelSize(top)/getResources().getDisplayMetrics().density):24;
  w.getSettings().setUserAgentString(w.getSettings().getUserAgentString()+" NankeBusMap/2.1 (cn.nanke.busmap)");w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.getSettings().setAllowFileAccess(false);
  if(Build.VERSION.SDK_INT>=33)w.getSettings().setAlgorithmicDarkeningAllowed(false);
  w.addJavascriptInterface(new Local(),"Local");w.setWebViewClient(new WebViewClient(){
+ public void onPageFinished(WebView view,String url){view.evaluateJavascript("document.documentElement.style.setProperty('--statusInset','"+inset+"px')",null);}
+
  public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
  public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
  String u=r.getUrl().toString();

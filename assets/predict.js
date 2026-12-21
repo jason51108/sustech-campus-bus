@@ -65,6 +65,7 @@ function createPredictor(stats={}){
   if(bucket)rate=clamp(rate+expected(bucket,0)*.65,.2,11)
   const state={bucket,rawRate,id,d,t,s,next,trip:v.trip_id,shape,dest,rate,wait,parked,observed,entered,stamp:now}
   if(old){
+   state.floor=Math.max(old.floor||0,old.displayed||0,position(old,now))
    let previous=position(old,now),delta=previous-project(state,now)
    if(Math.abs(delta)<155){
     state.error=delta;state.correct=clamp(Math.abs(delta)/5,2.2,9)
@@ -92,7 +93,8 @@ function createPredictor(stats={}){
  function sample(v,now){
   let a=active.get(v.id)
   if(!a||a.d.id!=v.route_direction_id)return {pt:ll(v)}
-  let s=position(a,now)
+  let s=Math.max(a.floor||0,a.displayed||0,position(a,now))
+  a.displayed=s
   return {pt:a.shape.pointAt(s),s,age:now-a.t}
  }
  return {stats,active,observe,sample,project,position}

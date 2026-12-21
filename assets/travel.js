@@ -113,7 +113,7 @@ function displayTrip(mode,keep=false){resetGuidance();
   ...buses.map((x,index)=>({id:index?'busing'+(index+1):'busing',title:x.route.name_zh,total:x.total,meters:x.f.meters+x.l.meters,selected:mode==='bus'&&b===x,index,wait:x.wait}))]
  h+=cards.sort((a,b)=>a.total-b.total).map(c=>{
   const bus=c.index!=null
-  const info=bus?'等 <span id=wait'+c.index+'>'+c.wait+'</span> 分 · ':''
+  const info=bus?'到站 <span id=wait'+c.index+'>'+c.wait+'</span> 分 · ':''
   return '<button type="button" id="'+c.id+'" aria-pressed="'+c.selected+'" class="modeCard'+(c.selected?' on':'')+'"><span>'+esc(c.title)+'</span><strong><span'+(bus?' id=total'+c.index:'')+'>'+c.total+'</span> 分</strong><small>'+info+c.meters+' 米</small></button>'
  }).join('')+'</div><article>'
  if(mode=='bus'){

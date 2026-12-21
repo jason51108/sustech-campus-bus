@@ -135,7 +135,7 @@ function updateTimes(b,k,now){
  if(!due)return
  b.boardAt=due
  b.total=Math.max(0,Math.ceil((due-now)/60000))+b.ride+b.l.min
- b.wait=Math.max(0,Math.ceil((due-now)/60000)-b.f.min)
+ b.wait=Math.max(0,Math.ceil((due-now)/60000))
  if($('total'+k))$('total'+k).textContent=b.total
  if($('wait'+k))$('wait'+k).textContent=b.wait
  if($('depart'+k))$('depart'+k).hidden=!!b.arrival||b.departAt<=now
