@@ -11,6 +11,7 @@ function applyTheme(){
  const dark=themeMode==='auto'?(typeof Local!=='undefined'&&Local.systemNight?Local.systemNight():systemTheme.matches):themeMode==='night'
  $('themeSwitch').textContent=({auto:'◐',day:'☀',night:'☾'})[themeMode]
  document.documentElement.dataset.night=String(dark)
+ if(typeof Local!=='undefined'&&Local.statusBar)Local.statusBar(dark)
  if(night===dark)return
  night=dark
  if(campusData&&(!referenceReady||streetFailed))renderCampus(...campusData)

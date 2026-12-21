@@ -1,4 +1,5 @@
 package cn.nanke.busmap;
+import android.view.View;import android.view.WindowInsets;import android.view.WindowInsetsController;import android.view.WindowManager;
 import android.app.*;import android.os.*;import android.webkit.*;import java.io.*;import java.net.*;
 public class Main extends Activity{
  WebView w;
@@ -29,7 +30,32 @@ public class Main extends Activity{
  public void onRequestPermissionsResult(int code,String[] keys,int[] results){
  super.onRequestPermissionsResult(code,keys,results);
  if(code==88){if(checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION")==0)begin();else locationError("定位未授权，可手动选择起点");}}
+ private void updateInsets(WindowInsets insets){
+  if(insets==null)return;
+  int top=insets.getSystemWindowInsetTop();
+  if(Build.VERSION.SDK_INT>=30){
+   top=insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()|WindowInsets.Type.displayCutout()).top;
+  }else if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){
+   top=Math.max(top,insets.getDisplayCutout().getSafeInsetTop());
+  }
+  int statusInset=(int)Math.ceil(top/getResources().getDisplayMetrics().density);
+  w.evaluateJavascript("document.documentElement.style.setProperty('--statusInset','"+statusInset+"px')",null);
+ }
+ private void statusIcons(boolean dark){
+  if(Build.VERSION.SDK_INT>=30){
+   WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null){
+    int light=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+    controller.setSystemBarsAppearance(dark?0:light,light);
+    return;
+   }
+  }
+  View decor=getWindow().getDecorView();
+  int flags=decor.getSystemUiVisibility();
+  decor.setSystemUiVisibility(dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+ }
  public class Local{
+ @JavascriptInterface public void statusBar(boolean dark){runOnUiThread(()->statusIcons(dark));}
  @JavascriptInterface public boolean systemNight(){
   return (Main.this.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
  }
@@ -69,12 +95,28 @@ public class Main extends Activity{
  @JavascriptInterface public void stop(){runOnUiThread(()->{tracking=false;halt();});}
  }
 
- public void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE|android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);setContentView(w);
- int top=getResources().getIdentifier("status_bar_height","dimen","android"); final int inset=top>0?Math.round(getResources().getDimensionPixelSize(top)/getResources().getDisplayMetrics().density):24;
+ public void onCreate(Bundle b){
+ super.onCreate(b);
+ getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+ if(Build.VERSION.SDK_INT>=29)getWindow().setStatusBarContrastEnforced(false);
+ if(Build.VERSION.SDK_INT>=28){
+  WindowManager.LayoutParams attrs=getWindow().getAttributes();
+  attrs.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+  getWindow().setAttributes(attrs);
+ }
+ // Extend only the top edge. Keep Android's bottom navigation and IME insets.
+ getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+ w=new WebView(this);
+ w.setOnApplyWindowInsetsListener((view,insets)->{
+  updateInsets(view.getRootWindowInsets());
+  return view.onApplyWindowInsets(insets);
+ });
+ setContentView(w);
+ statusIcons(new Local().systemNight());
  w.getSettings().setUserAgentString(w.getSettings().getUserAgentString()+" NankeBusMap/2.1 (cn.nanke.busmap)");w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.getSettings().setAllowFileAccess(false);
  if(Build.VERSION.SDK_INT>=33)w.getSettings().setAlgorithmicDarkeningAllowed(false);
  w.addJavascriptInterface(new Local(),"Local");w.setWebViewClient(new WebViewClient(){
- public void onPageFinished(WebView view,String url){view.evaluateJavascript("document.documentElement.style.setProperty('--statusInset','"+inset+"px')",null);}
+ public void onPageFinished(WebView view,String url){updateInsets(view.getRootWindowInsets());}
 
  public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
  public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
