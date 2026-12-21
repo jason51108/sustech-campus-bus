@@ -2,8 +2,8 @@
 .selectedCar .bus{border:3px solid white;line-height:34px;font-size:16px;border-radius:16px;box-shadow:0 0 0 3px #263a4540,0 3px 8px #14262d50}
 .upNext{font-size:13px;color:#123f39;padding:5px 9px;box-shadow:0 2px 8px #12292733}
 .legend{display:flex;gap:15px;align-items:center;font-size:13px}
-.travelModes{display:flex;gap:5px;padding:4px 0}
-.travelModes button{flex:1;min-width:0;border-radius:17px;padding:8px 2px;line-height:1.45;font-size:13px}
+.travelModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0}
+.travelModes button{flex:1;min-width:0;border-radius:17px;padding:10px 6px;min-height:74px;line-height:1.45;font-size:14px}
 .travelModes small{display:block;font-weight:400;font-size:12px}
 .travelModes button.on{box-shadow:inset 0 0 0 1.5px var(--a)}
 .tripTitle{display:flex;align-items:center;justify-content:space-between;gap:6px}

@@ -25,10 +25,11 @@ b{font-size:17px}strong{color:var(--a)}.right{float:right}input{width:100%;box-s
 time{font-family:monospace;display:inline-block;padding:5px 9px;margin:3px;background:var(--bg);border-radius:12px}
 
 #map{touch-action:none}
+.leaflet-overlay-pane>svg{transform-origin:0 0;will-change:transform}
 .leaflet-overlay-pane path{vector-effect:non-scaling-stroke}
 .stopPin:before{content:'';display:block;width:8px;height:8px;border:2px solid #175c51;border-radius:50%;background:white;margin:7px}
 .poi{pointer-events:none}.leaflet-tile-pane{opacity:.64}
-#credit{position:fixed;left:8px;bottom:calc(36% + 4px);background:#ffffffdb;color:#37463e;border-radius:6px;font-size:10px;padding:2px 6px;z-index:850}
+#credit{position:fixed;left:8px;bottom:calc(min(146px,29vh) + 4px);pointer-events:none;background:#ffffffdb;color:#37463e;border-radius:6px;font-size:10px;padding:2px 6px;z-index:850}
 .poi{color:#144c64;text-align:center;line-height:15px;font-size:12px;font-weight:bold;white-space:nowrap;text-shadow:0 0 3px white,0 0 4px white,1px 1px white,-1px -1px white,1px -1px white,-1px 1px white}
 .poi span{font:600 10px/12px sans-serif;display:block}
 .leaflet-tooltip{color:#13372a;font-size:11px}
@@ -83,7 +84,7 @@ html[lang=en] .travelModes small{font-size:10px}
 <div id=tip hidden></div><div id=pickTip hidden></div><div id=streets></div><div id=map></div><div id=credit>Protomaps · © OpenStreetMap contributors</div><div id=chips></div><aside><button class=primary aria-label="我的位置" onclick="locate()">◎</button><button onclick="fit()" aria-label="全览">⌖</button><button onclick="refresh()" aria-label="刷新">↻</button><button onclick="news()" aria-label="公告">ⓘ</button><button id=langSwitch onclick="switchLanguage()">EN</button><button id=themeSwitch onclick="cycleTheme()" aria-label="切换主题">◐</button></aside>
 <div id=ride hidden></div><section id=sheet><div id=pickBar hidden></div><div id=grip></div><nav id=tabs></nav><div id=status></div><main id=panel></main></section>
 <script src="gl/maplibre-gl.js"></script><script src=leaflet.js></script><script>
-const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0.25,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:false,markerZoomAnimation:false,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0.25,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:true,markerZoomAnimation:true,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
 
 let R,S,V=[],filter='',tab=0,key='',riding='',state='连接中',bounds,level=1,seq=0
 const route=id=>R.find(r=>r.id==id),stop=id=>S.find(s=>s.id==id),nameOf=id=>stop(id)?.group_name_zh||id,visible=o=>!filter||filter==o.route_id,lines=()=>R.filter(r=>!filter||filter==r.id),type=o=>o.vehicle_type=='BUS'?'大巴':'小巴',dot=r=>'<i style="background:'+r.color+'"></i>',clock=t=>new Date(t).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)

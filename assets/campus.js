@@ -1,6 +1,6 @@
 const sheet=$('sheet'),panel=$('panel')
 const heights=()=>[Math.min(146,innerHeight*.29),innerHeight*.40,innerHeight*.86]
-function setHeight(px){sheet.style.height=px+'px';$('credit').style.bottom=(px+4)+'px'}
+function setHeight(px){sheet.style.height=px+'px'}
 function size(n){level=n;setHeight(heights()[n])}
 let drag,blockClick=0
 sheet.addEventListener('pointerdown',e=>{

@@ -87,7 +87,7 @@ async function plan(){
  trip=reports.size?calculate():result
  for(let b of trip.buses){b.plannedAt=serviceTime(b.board);b.boardAt=b.arrival?.due||serviceTime(b.board);b.departAt=serviceTime(b.depart)
  b.wait=Math.ceil(b.wait);b.total=Math.ceil(b.total);b.board=Math.floor(b.board);b.depart=Math.floor(b.depart)}
- displayTrip(trip.bus&&trip.bus.total<trip.walk.min?'bus':'walk')
+ displayTrip(trip.bus&&(trip.bus.total<trip.walk.min||(trip.bus.total===trip.walk.min&&tripMode==='bus'))?'bus':'walk')
  }catch{editRoute();toast('暂时无法规划，请换一个地点试试')}
 }
 function trace(b){
@@ -114,7 +114,7 @@ function displayTrip(mode,keep=false){resetGuidance();
  foot(b.f);foot(b.l);path(trace(b),b.route.color,null,6);pin(ll(b.a),'上');pin(ll(b.b),'下')
  h+='<div id=liveArrival>正在查询来车…</div><div id=busControls></div><p><strong id=journeyTime>'+hh(now+b.total)+' 预计到达 · 共 '+b.total+' 分钟</strong></p>步行 '+b.f.min+' 分钟（'+b.f.meters+' 米）至 '+esc(nameOf(b.a.id)+' '+stop(b.a.id).name_zh)+' 站台'+via(b.f)+'<p id=waitTime>候车约 '+b.wait+' 分钟 · 预计 '+hh(b.board)+' 上车</p><strong>'+esc(b.route.name_zh+' '+b.d.name_zh)+'</strong> · '+(b.j-b.i)+' 站 · '+b.ride+' 分钟<details><summary>沿途站点</summary>'+esc(b.d.stops.slice(b.i,b.j+1).map(s=>nameOf(s.id)).join(' → '))+'</details><p>'+esc(nameOf(b.b.id)+' '+stop(b.b.id).name_zh)+' 站台下车，再步行 '+b.l.min+' 分钟（'+b.l.meters+' 米）'+via(b.l)+'</p>'
  }else{
- foot(w);h+='<button class=primary id=walkAction>开始导航</button><div id=walkDetails><p><strong>'+hh(now+w.min)+' 预计到达 · '+w.meters+' 米</strong></p>步行约 '+w.min+' 分钟'+via(w)+(b?'':'<p><small>'+(err?'班次查询失败，仅显示步行。':'今日剩余班次中未找到能减少步行的合适直达车。')+'</small></p>')+'</div>'}
+ foot(w);h+='<button class=primary id=walkAction>开始导航</button><div id=walkDetails><p><strong>'+hh(now+w.min)+' 预计到达 · '+w.meters+' 米</strong></p>步行约 '+w.min+' 分钟'+via(w)+(b?'':'<p><small>'+(err?'班次查询失败，仅显示步行。':'今日暂无可用直达车。')+'</small></p>')+'</div>'}
  pin(fromPoint.pt,'起');pin(toPoint.pt,'终')
  h+='<button class=on onclick="plan()">重新规划</button></article>'
  show(h);if(mode=='bus'){activeBusControls();syncCountdown()}else $('walkAction').onclick=beginWalk;panel.scrollTop=0;$('walking').onclick=()=>displayTrip('walk');$('revise').onclick=reviseTrip

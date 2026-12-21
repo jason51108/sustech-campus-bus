@@ -63,7 +63,7 @@ function journey(network,A,B,rows,routes,now,live){
  let times=row.departure_times.filter(time=>!["MISSED","CANCELLED","CANCELED"].includes(row.departures?.find(d=>d.time===time)?.status)).map(t=>+t.slice(0,2)*60 + +t.slice(3,5)).sort((a,b)=>a-b)
  for(let i=start;i<end;i++){
  let a=d.stops[i],f=first[a.id]??=from([a.latitude,a.longitude])
- if(f.gap>130||f.min>18)continue
+ if(f.gap>130)continue
  let offset=a.cumulative_minutes-d.stops[start].cumulative_minutes
  const actual=live?.(d,i,f.min,row)
  let bus=times.find(t=>{
@@ -78,13 +78,13 @@ function journey(network,A,B,rows,routes,now,live){
  if(useLive)bus=board-offset
  for(let j=i+1;j<=end;j++){
  let b=d.stops[j],l=last[b.id]??=to([b.latitude,b.longitude])
- if(l.gap>130||l.min>18)continue
+ if(l.gap>130)continue
  let ride=Math.max(1,Math.round(b.cumulative_minutes-a.cumulative_minutes))
  let total=board-now+ride+l.min
- if(f.meters+l.meters>=walk.meters)continue
- options.push({arrival:useLive?arrival:null,vehicleType:row.vehicle_type,end,depart:bus,status:useLive?'EXECUTING':row.departures?.find(e=>parseInt(e.time)*60+Number(e.time.slice(3,5))===bus)?.status,route,d,a,b,i,j,f,l,board,wait,ride,total,score:total})}
+
+ options.push({arrival:useLive?arrival:null,vehicleType:row.vehicle_type,end,depart:bus,status:useLive?'EXECUTING':row.departures?.find(e=>parseInt(e.time)*60+Number(e.time.slice(3,5))===bus)?.status,route,d,a,b,i,j,f,l,board,wait,ride,total})}
  }}
- options.sort((x,y)=>x.score-y.score||Number(!!y.arrival)-Number(!!x.arrival)||x.f.min+x.l.min-y.f.min-y.l.min)
+ options.sort((x,y)=>x.total-y.total||x.board-y.board)
  const buses=[]
  for(let b of options){
   if(buses.some(prev=>prev.d.id===b.d.id))continue
@@ -98,6 +98,7 @@ function journey(network,A,B,rows,routes,now,live){
   lazy.lazy=true
   if(lazy!==fast)buses.push(lazy)
  }
+ buses.sort((a,b)=>a.total-b.total)
  return {walk,bus:buses[0],buses}
 }
 if(typeof module!='undefined')module.exports={journey,makeNetwork}

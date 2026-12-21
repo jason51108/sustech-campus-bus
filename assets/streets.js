@@ -59,7 +59,27 @@ async function streets(){
  let p=m.getCenter()
  gl.jumpTo({center:[p.lng,p.lat],zoom:m.getZoom()-1})
  }
- m.on('move',sync);m.on('resize',()=>{gl.resize();sync()})
+ // The GL canvas sits outside Leaflet's map pane. Mirror its animated
+ // transform until the final camera position is committed on zoomend.
+ const host=$('streets')
+ let animating=false
+ m.on('zoomanim',({center,zoom})=>{
+  if(streetFailed)return
+  const scale=m.getZoomScale(zoom)
+  const offset=m.getSize().divideBy(2).subtract(m.latLngToContainerPoint(center).multiplyBy(scale))
+  animating=true
+  host.style.transformOrigin='0 0'
+  host.style.transition='transform .25s cubic-bezier(0,0,.25,1)'
+  host.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+scale+')'
+ })
+ m.on('zoomend',()=>{
+  if(!animating)return
+  animating=false
+  host.style.transition='none'
+  host.style.transform=''
+  sync()
+ })
+ m.on('move',()=>{if(!animating)sync()});m.on('resize',()=>{gl.resize();sync()})
  gl.on('style.load',()=>{
  if(streetFailed)return
  for(const [key,sz,minzoom] of [['extra',11,15.5],['bldg',11,12],['gate',10,12],['platforms',12,16.5]]){
