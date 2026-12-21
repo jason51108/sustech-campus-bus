@@ -80,6 +80,8 @@ node verify.cjs
 node lanes-test.cjs
 node progress-test.cjs
 node motion-test.cjs
+node vehicle-filter-test.cjs
+node validate.cjs --check
 node eta-test.cjs
 node ranking-test.cjs
 node marker-test.cjs
@@ -87,7 +89,15 @@ node lazy-test.cjs
 node selection-test.cjs
 ```
 
-这些测试覆盖步行与校巴方案、缩放时的线路间距、行驶进度、预测纠偏、提醒时间和收藏交互。`node validate.cjs` 会回放脱敏样本并重写 `assets/seed.js`，只在需要更新初始统计时执行。回放结果不能代表全天到站精度。
+### 车辆筛选与预测 / Vehicle filtering and prediction
+
+只显示能匹配有效站序和线路的车辆。接口标记偏航、位置偏离对应路段超过 65 米、站序缺失或站点编号矛盾时，应用会隐藏车标，收到有效报告后再恢复。
+
+运行 `node validate.cjs` 回放脱敏记录，按时间前 70% 拟合进站、出站和行驶速度系数，后 30% 对照未校准模型。两组都只使用预测时已知的数据。加 `--check` 核对打包参数，加 `--write` 更新参数和全量历史统计。当前连续样本只有 1、2 路，测试指标为 4 至 20 秒后的位置误差，不能代表全天到站精度。
+
+Only vehicles with a consistent stop order and route match appear on the map. Off-route reports and positions more than 65 m from the assigned segment are hidden until a valid update arrives.
+
+Run `node validate.cjs` to fit speed factors on the first 70% of the timeline and compare against the uncalibrated model on the remaining 30%. Use `--check` to verify bundled parameters or `--write` to regenerate them and the full historical aggregates. The sample covers routes 1 and 2. The metric measures position error 4–20 seconds ahead and does not establish all-day arrival accuracy.
 
 ## 数据、权限与许可
 

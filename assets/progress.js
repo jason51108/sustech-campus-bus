@@ -48,12 +48,18 @@ function directionShape(d){
  profiles.set(d,shape);return shape
 }
 function locateVehicle(d,v){
- const shape=directionShape(d),p=v.current_position||{},q=ll(v),last=d.stops.length-1
- let next=d.stops.findIndex(s=>s.id==p.next_stop_id)
- if(next<0&&Number.isInteger(p.next_stop_num))next=d.stops.findIndex(s=>s.sequence==p.next_stop_num)
- let estimated=next<0,at=p.type=='at_stop'
+ if(!d||!Number.isFinite(v.latitude)||!Number.isFinite(v.longitude)||v.route_deviation)return null
+ const p=v.current_position||{},q=ll(v),last=d.stops.length-1
+ const byId=d.stops.findIndex(s=>s.id===p.next_stop_id)
+ const byNum=Number.isInteger(p.next_stop_num)?d.stops.findIndex(s=>s.sequence===p.next_stop_num):-1
+ if(p.next_stop_id!=null&&byId<0||p.next_stop_num!=null&&byNum<0||byId>=0&&byNum>=0&&byId!==byNum)return null
+ let next=byId>=0?byId:byNum
+ const at=p.type==='at_stop'
+ let estimated=next<0
  if(next<0&&Number.isInteger(v.route_sequence)&&v.route_sequence>=0&&v.route_sequence<=last)next=v.route_sequence
-
+ // GPS alone cannot establish stop order on shared stretches.
+ if(next<0||p.route_deviation_meters>65)return null
+ const shape=directionShape(d)
  // A terminal can retain the previous trip's last stop on the outbound leg.
  // Only disambiguate if both headings and the opposite shape support it.
  if(!at&&last>1&&(next===last||next===1)&&v.speed>=8&&v.heading>0&&v.heading<360&&distance(shape.points[0],shape.points.at(-1))<35){
@@ -70,11 +76,8 @@ function locateVehicle(d,v){
  let lo=next>0?shape.stops[next-1]:0,hi=next>=0?shape.stops[next]:shape.length
  const near=shape.candidates(q,lo,hi).sort((a,b)=>a.gap-b.gap)
  let selected=near[0]
- if(!selected||selected.gap>100||v.route_deviation===true)return null
- if(next<0){
-  if(near.some(t=>t.gap<selected.gap+10&&Math.abs(selected.s-t.s)>120))return null
-  next=shape.stops.findIndex(t=>t>=selected.s)
- }
+ if(!selected||selected.gap>65)return null
+ if(at&&distance(shape.pointAt(shape.stops[next]),q)>65)return null
  let along=at?shape.stops[next]:selected.s
  return {shape,next,at,along,estimated,passed:shape.section(0,along),ahead:shape.section(along,shape.length),first:at?next+1:next}
 }

@@ -84,7 +84,8 @@ function syncCountdown(){
   $('liveArrival').innerHTML='<span>'+esc(title)+'<br>'+esc(nameOf(b.a.id))+' · '+clock(due).slice(0,5)+'</span><b>'+label+'</b>'
   if($('waitTime'))$('waitTime').textContent=(a?'预计 ':'计划 ')+clock(due).slice(0,5)+' 上车'
   if($('journeyTime'))$('journeyTime').textContent=clock(due+(b.ride+b.l.min)*60000).slice(0,5)+' 预计到达'
-  if(b.pin&&b.pin.getTooltip())b.pin.setTooltipContent(label)
+  updateTimes({...b,arrival:a,plannedAt:due},trip.buses.indexOf(b),now)
+ if(b.pin&&b.pin.getTooltip())b.pin.setTooltipContent(label)
  }
  const badge=$('waitClock')
  if(badge&&alertState?.due&&!alertState.on&&!alertState.urgent)badge.textContent=countdown(alertState.due-now)

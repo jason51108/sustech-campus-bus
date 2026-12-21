@@ -11,6 +11,7 @@ function applyTheme(){
  const dark=themeMode==='auto'?(typeof Local!=='undefined'&&Local.systemNight?Local.systemNight():systemTheme.matches):themeMode==='night'
  $('themeSwitch').textContent=({auto:'◐',day:'☀',night:'☾'})[themeMode]
  document.documentElement.dataset.night=String(dark)
+ if(typeof Local!=='undefined'&&Local.statusBar)Local.statusBar(dark)
  if(night===dark)return
  night=dark
  if(campusData&&(!referenceReady||streetFailed))renderCampus(...campusData)
@@ -40,7 +41,8 @@ function syncStops(){
 function revertMap(){
  if(streetFailed)return
  if(campusData)renderCampus(...campusData);streetFailed=true;referenceReady=false
- $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);labelMap()
+ streetVisible=false;streetFramePending=false;drawMapFrame()
+ $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);renderLanes();labelMap();if(focusId)focusedMap()
 }
 async function streets(){
  try{
@@ -48,18 +50,13 @@ async function streets(){
  if(requestedNight!==night)style=await get('gl/'+(night?'dark':'light')+'-style.json')
  const c=m.getCenter()
  maplibregl.setWorkerCount?.(1)
- const gl=referenceMap=new maplibregl.Map({container:'streets',interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
+ const gl=referenceMap=new maplibregl.Map({container:'streets',trackResize:false,interactive:false,attributionControl:false,style,center:[c.lng,c.lat],zoom:m.getZoom()-1,minZoom:12,maxZoom:20,renderWorldCopies:false,fadeDuration:0,localIdeographFontFamily:'sans-serif',transformRequest:(url,type)=>{
  
  return {url}
  }})
  gl.getCanvas().addEventListener('webglcontextlost',revertMap)
  gl.on('error',e=>console.warn('Basemap',e.error?.message))
- function sync(){
- if(streetFailed)return
- let p=m.getCenter()
- gl.jumpTo({center:[p.lng,p.lat],zoom:m.getZoom()-1})
- }
- m.on('move',sync);m.on('resize',()=>{gl.resize();sync()})
+ const sync=connectStreetCamera(gl)
  gl.on('style.load',()=>{
  if(streetFailed)return
  for(const [key,sz,minzoom] of [['extra',11,15.5],['bldg',11,12],['gate',10,12],['platforms',12,16.5]]){
@@ -68,8 +65,8 @@ async function streets(){
  if(!station)gl.addLayer({id:key+'-dot',type:'circle',source:key,minzoom,paint:{'circle-radius':gate?3.5:2,'circle-color':gate?'#238f66':'#09bfc0','circle-stroke-width':.9,'circle-stroke-color':'#fff'}})
  gl.addLayer({id:key+'-text',type:'symbol',source:key,minzoom,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':sz,'text-anchor':'top','text-offset':[0,station?1:gate?.6:.3],'text-max-width':station?7:10,'text-padding':3,'symbol-sort-key':['get','rank']},paint:{'text-color':night?'#ebebf5':'#333','text-halo-width':station?2:1,'text-halo-color':night?'#202127':'#fff'}})
  }
- referenceReady=true;sync();labelMap()
- gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible'}})
+ referenceReady=true;sync();renderLanes();labelMap()
+ gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible';streetVisible=true;drawMapFrame();if(focusId)focusedMap()}})
  })
  setTimeout(()=>{if(!$('map').classList.contains('over-street'))revertMap()},12000)
  }catch(e){console.warn('map init',e);revertMap()}

@@ -1,21 +1,23 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel=stylesheet href=leaflet.css><link rel=stylesheet href="gl/maplibre-gl.css">
 <link rel=stylesheet href=ride.css><link rel=stylesheet href=focus.css><style>
-:root{--bg:#f3f8f4;--card:white;--ink:#172e29;--mut:#526863;--tone:#b9f1dc;--a:#006957}
+:root{--statusInset:24px;--statusTint:248,251,255;--bg:#f1f5fa;--card:white;--ink:#142641;--mut:#556780;--tone:#deebff;--a:#1654b8}
 body{margin:0;color:var(--ink);font:15px/1.55 sans-serif;background:var(--bg)}
 #map{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(#73968b44 1px,transparent 1px);background-size:18px 18px}
 button,input{font:inherit;color:inherit;background:var(--card);border:none;padding:0 12px;min-height:46px;border-radius:28px;white-space:nowrap}
 button:active,.on{background:var(--tone);font-weight:bold}
 #chips,aside,section,#ride{position:fixed;z-index:1000}
-#chips{display:flex;gap:5px;overflow:auto;top:0;width:100%;padding:14px 12px;box-sizing:border-box}
-#chips button,aside button,section,#ride{box-shadow:0 3px 12px #112e2524}
-aside{right:12px;top:79px;display:grid;gap:9px}
+[data-night=true]{--statusTint:10,18,32}
+body:before{content:'';position:fixed;inset:0 0 auto;height:calc(var(--statusInset) + 26px);pointer-events:none;z-index:990;background:linear-gradient(to bottom,rgba(var(--statusTint),.52),rgba(var(--statusTint),.36) calc(var(--statusInset) - 8px),rgba(var(--statusTint),0))}
+#chips{margin-top:var(--statusInset);display:flex;gap:5px;overflow:auto;top:0;width:100%;padding:7px 12px 12px;box-sizing:border-box}
+#chips button,aside button,section,#ride{box-shadow:0 3px 12px #102b521c}
+aside{right:12px;top:calc(68px + var(--statusInset));display:grid;gap:9px}
 aside button{font-size:23px;width:48px;padding:0;border-radius:17px}
 section{bottom:0;width:100%;height:36%;border-radius:30px 30px 0 0;background:var(--bg);display:flex;flex-direction:column;transition:height .22s}
 #grip{touch-action:none;padding:12px}#grip:after{content:'';display:block;margin:auto;background:var(--mut);height:4px;width:38px;border-radius:4px}
 nav{display:flex;padding:0 16px;gap:5px}nav button{flex:1;background:transparent;padding:0 8px}
 main{padding:8px 16px 28px;overflow:auto;overscroll-behavior:contain}
 article,#ride{background:var(--card);border-radius:22px;padding:16px;margin:8px 0}
-#ride{top:70px;left:12px;right:72px}
+#ride{top:calc(60px + var(--statusInset));left:12px;right:72px}
 small,#status{color:var(--mut);font-size:13px}#status{padding:10px 21px 0}
 i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 b{font-size:17px}strong{color:var(--a)}.right{float:right}input{width:100%;box-sizing:border-box}
@@ -25,10 +27,11 @@ b{font-size:17px}strong{color:var(--a)}.right{float:right}input{width:100%;box-s
 time{font-family:monospace;display:inline-block;padding:5px 9px;margin:3px;background:var(--bg);border-radius:12px}
 
 #map{touch-action:none}
+.leaflet-overlay-pane>svg{transform-origin:0 0;will-change:transform}
 .leaflet-overlay-pane path{vector-effect:non-scaling-stroke}
 .stopPin:before{content:'';display:block;width:8px;height:8px;border:2px solid #175c51;border-radius:50%;background:white;margin:7px}
 .poi{pointer-events:none}.leaflet-tile-pane{opacity:.64}
-#credit{position:fixed;left:8px;bottom:calc(36% + 4px);background:#ffffffdb;color:#37463e;border-radius:6px;font-size:10px;padding:2px 6px;z-index:850}
+#credit{position:fixed;left:8px;bottom:calc(min(146px,29vh) + 4px);pointer-events:none;background:#ffffffdb;color:#37463e;border-radius:6px;font-size:10px;padding:2px 6px;z-index:850}
 .poi{color:#144c64;text-align:center;line-height:15px;font-size:12px;font-weight:bold;white-space:nowrap;text-shadow:0 0 3px white,0 0 4px white,1px 1px white,-1px -1px white,1px -1px white,-1px 1px white}
 .poi span{font:600 10px/12px sans-serif;display:block}
 .leaflet-tooltip{color:#13372a;font-size:11px}
@@ -41,17 +44,22 @@ section{overflow:hidden;height:40%;transition:height .18s ease-out}
 main{flex:1;min-height:0}nav{gap:1px;padding:0 9px}nav button{padding:0 4px}
 .row{display:flex;align-items:center;gap:6px;margin:7px 0;justify-content:space-between}
 .row button{padding:0 12px;font-size:14px}.point{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
-.primary,.navPin,#pickTip{background:#006957;color:white}
+.primary,.navPin,#pickTip{background:#1654b8;color:white}
 .navPin{text-align:center;border-radius:14px;font:bold 14px/28px sans-serif;box-shadow:0 1px 5px #0003}
 .gpsPin{border:3px solid white;box-sizing:border-box;border-radius:50%;background:#3173ef;box-shadow:0 0 6px #12479577}
-#tip,#pickTip{position:fixed;top:78px;left:12px;z-index:1300;max-width:72%;border-radius:20px;padding:10px 14px;font-size:13px}
-#tip{background:#183731;color:white}
+#tip,#pickTip{position:fixed;top:calc(68px + var(--statusInset));left:12px;z-index:1300;max-width:72%;border-radius:20px;padding:10px 14px;font-size:13px}
+#tip{background:#122849;color:white}
 .choice{padding:14px;border-bottom:1px solid #80978b32}.choice small{display:block}
 aside{gap:6px}aside button{width:42px;height:42px;min-height:42px}
 #credit{font-size:9px}
 
 #streets{position:fixed;inset:0;pointer-events:none;visibility:hidden}
 #map.over-street{background:none!important}
+.leaflet-viewport-pane{z-index:610;pointer-events:none}
+.leaflet-viewport-pane .leaflet-marker-icon{visibility:hidden}
+.leaflet-viewport-pane .stopPin{display:grid;place-items:center}
+.leaflet-viewport-pane .stopPin:before{margin:0}
+.gpsPin:before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(2 * var(--accuracy));height:calc(2 * var(--accuracy));border-radius:50%;border:1px solid #3173ef;background:#3173ef17}
 .bus{border:2px solid white;font-size:14px;line-height:28px;border-radius:12px}
 .stopPin:before{border:1.5px solid white;background:#42454a;box-shadow:0 0 2px #0006}
 #langSwitch{font-size:15px;font-weight:700}
@@ -67,23 +75,23 @@ html[lang=en] .travelModes small{font-size:10px}
 #waitClock{display:block;font-size:19px}
 .savedTitle{font-weight:bold;margin:16px 5px 9px}.emptySaved{color:var(--mut);padding:8px}.savedRow .point{white-space:normal;padding:10px 16px}.savedRow button:last-child{color:#ae6900;font-size:20px}.saveTrip{color:var(--a);font-weight:600}.tripTitle button{padding:0 7px}
 
-:root[data-night=true]{color-scheme:dark;--bg:#11151b;--card:#20262f;--ink:#edf1f8;--mut:#adb9c9;--tone:#263e5b;--a:#a5ccff}
-[data-night=true] .primary,[data-night=true] #pickTip{background:#a5ccff;color:#082948}
-[data-night=true] #credit,[data-night=true] .leaflet-tooltip{background:#20262fea;color:#edf1f8;border-color:#485566}
+:root[data-night=true]{color-scheme:dark;--bg:#0d1626;--card:#19273d;--ink:#edf1f8;--mut:#adb9c9;--tone:#203e69;--a:#afd0ff}
+[data-night=true] .primary,[data-night=true] #pickTip{background:#afd0ff;color:#082948}
+[data-night=true] #credit,[data-night=true] .leaflet-tooltip{background:#19273dea;color:#edf1f8;border-color:#485566}
 [data-night=true] #map{background:#161e28}
 #query{color:#155abe;caret-color:#2563eb}
-[data-night=true] #query{color:#a5ccff}
+[data-night=true] #query{color:#afd0ff}
 #query::selection{background:#2063c9;color:white}
 #panel .travelModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #panel .travelModes button{white-space:normal;overflow-wrap:anywhere}
-#panel .travelModes #walking{grid-column:1/-1;padding:4px}
-#panel #walking small{display:inline;margin-left:8px}
+
+
 #themeSwitch{font-size:21px}
 </style>
 <div id=tip hidden></div><div id=pickTip hidden></div><div id=streets></div><div id=map></div><div id=credit>Protomaps · © OpenStreetMap contributors</div><div id=chips></div><aside><button class=primary aria-label="我的位置" onclick="locate()">◎</button><button onclick="fit()" aria-label="全览">⌖</button><button onclick="refresh()" aria-label="刷新">↻</button><button onclick="news()" aria-label="公告">ⓘ</button><button id=langSwitch onclick="switchLanguage()">EN</button><button id=themeSwitch onclick="cycleTheme()" aria-label="切换主题">◐</button></aside>
 <div id=ride hidden></div><section id=sheet><div id=pickBar hidden></div><div id=grip></div><nav id=tabs></nav><div id=status></div><main id=panel></main></section>
 <script src="gl/maplibre-gl.js"></script><script src=leaflet.js></script><script>
-const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0.25,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:false,markerZoomAnimation:false,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),get=p=>fetch(p).then(r=>r.json().then(data=>{if(p=="api/vehicles/all")return data.filter(v=>/^[a-zA-Z0-9_-]+$/.test(v.id));return data})),api=p=>get('api/'+p),project=(x,y)=>[y,x],ll=o=>project(o.longitude,o.latitude),m=L.map('map',{zoomSnap:0,zoomDelta:1,bounceAtZoomLimits:false,zoomAnimation:false,markerZoomAnimation:false,preferCanvas:false,zoomControl:false,attributionControl:false,maxBounds:[[22.591,113.984],[22.615,114.006]],maxBoundsViscosity:1,maxZoom:20,minZoom:14}),paths=L.layerGroup().addTo(m),cars=L.layerGroup().addTo(m)
 
 let R,S,V=[],filter='',tab=0,key='',riding='',state='连接中',bounds,level=1,seq=0
 const route=id=>R.find(r=>r.id==id),stop=id=>S.find(s=>s.id==id),nameOf=id=>stop(id)?.group_name_zh||id,visible=o=>!filter||filter==o.route_id,lines=()=>R.filter(r=>!filter||filter==r.id),type=o=>o.vehicle_type=='BUS'?'大巴':'小巴',dot=r=>'<i style="background:'+r.color+'"></i>',clock=t=>new Date(t).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}),day=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
@@ -238,12 +246,12 @@ let pts=JSON.parse(d.geometry_json||'[]').map(([x,y])=>project(x,y));if(!pts.len
 bounds.extend(L.latLngBounds(pts));
 d.stops.forEach(s=>ids.add(s.id))}
 activeStops=S.filter(s=>ids.has(s.id))
-for(let s of activeStops)L.marker(ll(s),{icon:L.divIcon({className:'stopPin',iconSize:[26,26]}),title:s.group_name_zh,zIndexOffset:-1000}).addTo(paths).on('click',()=>station(s.id))
+for(let s of activeStops)new ViewportMarker(ll(s),{icon:L.divIcon({className:'stopPin',iconSize:[26,26]}),title:s.group_name_zh,zIndexOffset:-1000}).addTo(paths).on('click',()=>station(s.id))
 if(m.getZoom()!=null){renderLanes();labelMap()}
 paint()}
 function next(v){return esc(nameOf(v.current_position?.next_stop_id)||v.next_stop_name||'暂无站点信息')}
 function paint(){
-cars.clearLayers();let list=V.filter(visible)
+let list=V.filter(visible)
 $('status').textContent=state+'  ·  '+list.length+' 辆运行中 · 位置推算'
 if(!focusId)vehicles(list)
 rideBanner()
@@ -262,15 +270,15 @@ async function arrive(id){let token=seq,s=stop(id),h='<article><button class=rig
 try{let a=await api('arrivals/'+encodeURIComponent(id));h+=a.arrivals.filter(visible).map(o=>{let t=o.estimated_arrival_at||o.predicted_arrival_at||o.planned_arrival_at;return '<article><strong class=right>'+(t?(o.source=='planned'||t==o.planned_arrival_at?'计划 ':'预计 ')+clock(t):'暂无预测')+'</strong>'+esc(o.route_name_zh+' '+o.direction_name_zh)+'</article>'}).join('')||'暂无到站预测'}catch{h+='到站数据不可用，请刷新'}if(token==seq)show(h)}
 async function schedule(){let token=seq,date=day(),h='<article><b>'+date+' · 始发时间</b><br><small>北京时间　绿色标记下一班</small></article>'
 show('正在读取班次…')
-try{let rows=await api('schedules?date='+date);h+=rows.filter(visible).map(x=>{let times=x.departure_times,nextTime=times.find(t=>t>=clock(Date.now()).slice(0,5));return '<article><b>'+esc(x.route_name_zh+' '+x.direction_name_zh)+' · '+type(x)+'</b><p>'+esc(nameOf(x.actual_start_stop_id)+' → '+nameOf(x.actual_end_stop_id))+'</p>'+times.map(t=>'<time '+(t==nextTime?'style="background:#006957;color:white"':'')+'>'+esc(t)+'</time>').join('')+'</article>'}).join('')||'今日暂无班次'}catch{h+='校内班次加载失败，请刷新'}
+try{let rows=await api('schedules?date='+date);h+=rows.filter(visible).map(x=>{let times=x.departure_times,nextTime=times.find(t=>t>=clock(Date.now()).slice(0,5));return '<article><b>'+esc(x.route_name_zh+' '+x.direction_name_zh)+' · '+type(x)+'</b><p>'+esc(nameOf(x.actual_start_stop_id)+' → '+nameOf(x.actual_end_stop_id))+'</p>'+times.map(t=>'<time '+(t==nextTime?'style="background:#1654b8;color:white"':'')+'>'+esc(t)+'</time>').join('')+'</article>'}).join('')||'今日暂无班次'}catch{h+='校内班次加载失败，请刷新'}
 if(token==seq)show(h+'<article><b>校外线路 · 静态时刻表</b><p>南山智园线 · 仅工作日<br>欣园 → 南山智园 C1　07:30<br>返程　18:30</p><strong>集悦城 → 六号门</strong><p>工作日　07:30、08:00、08:30、13:30、14:00<br>周末及节假日　09:00、09:30</p><strong>六号门 → 集悦城</strong><p>工作日　12:00、12:30、18:30、19:30、20:20、21:00、21:30、22:00<br>周末及节假日　12:00、15:00、22:00</p><small>南科手册 · 2026-11-09 起执行</small></article>')}
 async function news(){header(-1);size(1);let token=seq,h='';try{h=(await api('notices')).map(n=>'<article>'+esc(n.title_zh||n.title)+'<br>'+esc(n.content_zh||n.content)+'</article>').join('')||'暂无公告'}catch{h='公告读取失败'}if(token==seq)show('<b>运营公告</b><p>'+h+'</p><small>南科校巴 2.1 · 非官方应用<br>数据来自 buseta.sustcra.com 和南科手册<br>南科手册 · Protomaps · MapLibre · © OpenStreetMap contributors<br>openstreetmap.org/copyright · ODbL · Leaflet<br>前台每 10 秒刷新，车标为沿线路推算位置。超过 24 秒停止推算。</small><p><button onclick="mapUpdate()">更新步行路网</button></p>')}
 let busy=false
 async function refresh(manual=true){if(busy||document.hidden)return;busy=true;$('status').textContent='正在更新…'
-try{let rows=(await api('vehicles/all')).filter(v=>v.operating&&route(v.route_id));V=rows.filter(v=>Math.abs(Date.now()/1000-v.source_time)<120);recordObservations(V);state=(rows.length>V.length?'已隐藏过期车辆 · ':'')+clock(Date.now())+' 更新'}catch{V=[];state='实时数据不可用'}busy=false;paint();liveBus()
+try{let rows=(await api('vehicles/all')).filter(v=>v.operating&&route(v.route_id));V=recordObservations(rows);state=clock(Date.now())+' 更新'}catch{V=[];state='实时数据不可用'}busy=false;paint();liveBus()
 if(tab==0&&!key)home();if(key.startsWith('@'))card(key.slice(1));if(tab==1&&key)arrive(key);if(manual&&tab==2)schedule()}
 function back(){if(picking){editRoute();size(1);return true}if(level==2){size(1);return true}if(key||tab!=0){page(0);return true}if(filter){choose(filter);return true}return false}
-</script><script src=path.js></script><script src=campus.js></script><script src=travel.js></script><script src=streets.js></script><script src=lanes.js></script><script src=picker.js></script><script src=alerts.js></script><script src=progress.js></script><script src=focus.js></script><script src=estimates.js></script><script src=guide.js></script><script src=seed.js></script><script src=predict.js></script><script src=motion.js></script><script src=language.js></script><script>
+</script><script src=path.js></script><script src=campus.js></script><script src=travel.js></script><script src=streets.js></script><script src=lanes.js></script><script src=picker.js></script><script src=alerts.js></script><script src=progress.js></script><script src=focus.js></script><script src=estimates.js></script><script src=guide.js></script><script src=seed.js></script><script src=predict.js></script><script src=motion.js></script><script src=map-frame.js></script><script src=language.js></script><script>
 Promise.all([get('roads.json'),get('areas.json')]).then(([roads,areas])=>renderCampus(roads,areas)).catch(()=>toast('校园路网载入失败'))
 Promise.all([get('routes'),get('stops')]).then(async a=>{[R,S]=a;R.sort((a,b)=>b.id[0].localeCompare(a.id[0])||a.id.localeCompare(b.id));draw();let touched=false;new ResizeObserver(()=>{m.invalidateSize({pan:false});if(!touched&&tab==0&&!filter&&!key)fit(true)}).observe($("map"));$('map').addEventListener("pointerdown",()=>touched=true,{once:true});fit();setTimeout(()=>{if(!touched&&tab==0&&!key&&!filter)fit(true)},550);m.on('zoomend',redrawMap);renderLanes();streets();labelMap();page(0);refresh();setInterval(()=>refresh(false),10000);document.onvisibilitychange=()=>refresh(false)})
 </script>

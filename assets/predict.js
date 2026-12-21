@@ -1,5 +1,5 @@
 // Position along a directed route, in metres. Only aggregate estimates are persisted.
-function createPredictor(stats={}){
+function createPredictor(stats={},calibration={}){
  const active=new Map(),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
  function learn(key,x){
   let old=stats[key],count=Math.min(60,(old?.n||0)+1)
@@ -14,9 +14,9 @@ function createPredictor(stats={}){
  function observe(v,d,now){
   let id=v.id,t=+v.source_time,old=active.get(id)
   if(!d||!t||now-t>55||now<t-10||v.route_deviation){active.delete(id);return}
-  if(old&&old.d===d&&t<=old.t)return
   let p=locateVehicle(d,v)
-  if(!p||distance(p.shape.pointAt(p.along),ll(v))>65){active.delete(id);return}
+  if(!p){active.delete(id);return false}
+  if(old&&old.d===d&&t<=old.t)return t===old.t
   let {shape,along:s,next,at}=p
   // Stop sequence may lag a moving vehicle. Require a better GPS fit beyond the stop.
   if(!at&&v.speed>=10&&next+1<shape.stops.length&&shape.stops[next]-s<3){
@@ -63,14 +63,22 @@ function createPredictor(stats={}){
   }
   const rawRate=rate,bucket=!parked&&rate>0?'pace/'+v.vehicle_type+'/'+Math.floor(rate/2):null
   if(bucket)rate=clamp(rate+expected(bucket,0)*.65,.2,11)
-  const state={bucket,rawRate,id,d,t,s,next,trip:v.trip_id,shape,dest,rate,wait,parked,observed,entered,stamp:now}
+  // Calibrate short-horizon motion separately on arrival and departure.
+  const phase=at?(old?.parked?'depart':'arrive'):'travel'
+  if(!parked&&rate>0&&calibration.directions?.includes(d.id)){
+   const k=calibration[phase]??1
+   rate=clamp(rate*k,0,11)
+  }
+  const state={phase,bucket,rawRate,id,d,t,s,next,trip:v.trip_id,shape,dest,rate,wait,parked,observed,entered,stamp:now}
   if(old){
+   state.floor=Math.max(old.floor||0,old.displayed||0,position(old,now))
    let previous=position(old,now),delta=previous-project(state,now)
    if(Math.abs(delta)<155){
     state.error=delta;state.correct=clamp(Math.abs(delta)/5,2.2,9)
    }
   }
   active.set(id,state)
+  return true
  }
  function project(a,now){
   let age=clamp(now-a.t,0,24)
@@ -92,7 +100,8 @@ function createPredictor(stats={}){
  function sample(v,now){
   let a=active.get(v.id)
   if(!a||a.d.id!=v.route_direction_id)return {pt:ll(v)}
-  let s=position(a,now)
+  let s=Math.max(a.floor||0,a.displayed||0,position(a,now))
+  a.displayed=s
   return {pt:a.shape.pointAt(s),s,age:now-a.t}
  }
  return {stats,active,observe,sample,project,position}
