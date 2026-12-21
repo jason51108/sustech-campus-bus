@@ -73,12 +73,6 @@ public class Main extends Activity{
  w.getSettings().setUserAgentString(w.getSettings().getUserAgentString()+" NankeBusMap/2.1 (cn.nanke.busmap)");w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.getSettings().setAllowFileAccess(false);
  if(Build.VERSION.SDK_INT>=33)w.getSettings().setAlgorithmicDarkeningAllowed(false);
  w.addJavascriptInterface(new Local(),"Local");w.setWebViewClient(new WebViewClient(){
- public void onPageFinished(WebView view,String url){
- if(Build.VERSION.SDK_INT>=31){
- boolean dark=(getResources().getConfiguration().uiMode & 48)==32;
- String tone=String.format("#%06x",getColor(dark?android.R.color.system_accent1_800:android.R.color.system_accent1_100)&0xffffff);
- view.evaluateJavascript("document.documentElement.style.setProperty('--tone','"+tone+"')",null);
- }}
  public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
  public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
  String u=r.getUrl().toString();

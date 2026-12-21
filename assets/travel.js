@@ -105,12 +105,19 @@ function displayTrip(mode,keep=false){resetGuidance();
  let extent=L.latLngBounds([])
  function path(pts,color,dashArray,weight){
  L.polyline(pts,{color,weight,dashArray,interactive:false}).addTo(journeyLayer);extent.extend(L.latLngBounds(pts))}
- function foot(w){path(w.line,'#006c65','6 7',5);for(let pair of w.ends)path(pair,'#596b69','2 6',3)}
+ function foot(w){path(w.line,'#1654b8','6 7',5);for(let pair of w.ends)path(pair,'#596b69','2 6',3)}
  function pin(p,s){L.marker(p,{interactive:false,zIndexOffset:5000,icon:L.divIcon({className:'navPin',iconSize:[28,28],html:s})}).addTo(journeyLayer)}
  const via=x=>x.roads.length?' · 经 '+esc(x.roads.filter((r,i,a)=>r!=a[i-1]).join('、')):''
- let h='<div class=tripTitle><strong>'+esc(fromPoint.name)+' → '+esc(toPoint.name)+'</strong>'+favoriteButton()+'<button id=revise type=button>修改</button></div><div class=travelModes><button id=walking class="'+(mode=='walk'?'on':'')+'">步行 · '+w.min+' 分<small>'+w.meters+' 米</small></button>'
- h+=buses.map((x,index)=>'<button id="'+(index?'busing'+(index+1):'busing')+'" class="'+(mode=='bus'&&b===x?'on':'')+'"><i style="background:'+x.route.color+'"></i>'+esc(x.route.name_zh)+' · <span id=total'+index+'>'+x.total+'</span> 分<small>'+(x.lazy?'少步行 · ':'')+(x.f.meters+x.l.meters)+' 米</small><small>'+esc(nameOf(x.a.id))+' → '+esc(nameOf(x.b.id))+'</small><small>'+esc(x.d.name_zh)+' · 等 <span id=wait'+index+'>'+x.wait+'</span> 分</small>'+(x.departAt>Date.now()&&x.status!='EXECUTING'&&!currentETA(x)?'<small id=depart'+index+'>未发车 · 预计 '+hh(x.depart)+'</small>':'')+'</button>').join('')+'</div><article>'
+ let h='<div class=tripTitle><strong>'+esc(fromPoint.name)+' → '+esc(toPoint.name)+'</strong>'+favoriteButton()+'<button id=revise type=button>修改</button></div><div class=travelModes>'
+ const cards=[{id:'walking',title:'步行',total:w.min,meters:w.meters,selected:mode==='walk'},
+  ...buses.map((x,index)=>({id:index?'busing'+(index+1):'busing',title:x.route.name_zh,total:x.total,meters:x.f.meters+x.l.meters,selected:mode==='bus'&&b===x,index,wait:x.wait}))]
+ h+=cards.sort((a,b)=>a.total-b.total).map(c=>{
+  const bus=c.index!=null
+  const info=bus?'等 <span id=wait'+c.index+'>'+c.wait+'</span> 分 · ':''
+  return '<button type="button" id="'+c.id+'" aria-pressed="'+c.selected+'" class="modeCard'+(c.selected?' on':'')+'"><span>'+esc(c.title)+'</span><strong><span'+(bus?' id=total'+c.index:'')+'>'+c.total+'</span> 分</strong><small>'+info+c.meters+' 米</small></button>'
+ }).join('')+'</div><article>'
  if(mode=='bus'){
+ if(b.departAt>Date.now()&&b.status!='EXECUTING'&&!currentETA(b))h+='<small id=depart'+buses.indexOf(b)+'>未发车 · 预计 '+hh(b.depart)+'</small>'
  foot(b.f);foot(b.l);path(trace(b),b.route.color,null,6);pin(ll(b.a),'上');pin(ll(b.b),'下')
  h+='<div id=liveArrival>正在查询来车…</div><div id=busControls></div><p><strong id=journeyTime>'+hh(now+b.total)+' 预计到达 · 共 '+b.total+' 分钟</strong></p>步行 '+b.f.min+' 分钟（'+b.f.meters+' 米）至 '+esc(nameOf(b.a.id)+' '+stop(b.a.id).name_zh)+' 站台'+via(b.f)+'<p id=waitTime>候车约 '+b.wait+' 分钟 · 预计 '+hh(b.board)+' 上车</p><strong>'+esc(b.route.name_zh+' '+b.d.name_zh)+'</strong> · '+(b.j-b.i)+' 站 · '+b.ride+' 分钟<details><summary>沿途站点</summary>'+esc(b.d.stops.slice(b.i,b.j+1).map(s=>nameOf(s.id)).join(' → '))+'</details><p>'+esc(nameOf(b.b.id)+' '+stop(b.b.id).name_zh)+' 站台下车，再步行 '+b.l.min+' 分钟（'+b.l.meters+' 米）'+via(b.l)+'</p>'
  }else{
