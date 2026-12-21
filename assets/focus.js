@@ -47,7 +47,7 @@ function focusedMap(info){
  if(!focusId)return
  const {v,r,d,progress:p}=info||focusData(focusId)
  trackLayer.clearLayers()
- if(!v){stopFocusCanvas();return}
+ if(!v||!p){stopFocusCanvas();return}
  if(!streetFailed&&referenceMap&&$('map').classList.contains('over-street')){
   focusBounds=L.latLngBounds([ll(v)])
   if(d)focusBounds.extend(L.latLngBounds(directionShape(d).points))
@@ -84,7 +84,7 @@ function card(id){
  const info=focusData(id),{v,r,d,progress:p}=info
  focusedMap(info)
  let scroll=panel.scrollTop,close='<button class=right onclick="page(0)">关闭</button>'
- if(!v)return show('<article>'+close+'车辆位置已失效，请稍后刷新。</article>')
+ if(!v||!p)return show('<article>'+close+'车辆位置已失效，请稍后刷新。</article>')
  let remaining=p?d.stops.slice(p.first):[]
  let status=p?(p.at?'停靠 '+esc(nameOf(d.stops[p.next].id))+' · ':'')+(remaining.length?'下一站 '+esc(nameOf(remaining[0].id)):'已到终点'):'车辆偏离线路或站序不明，暂不显示进度'
  let html='<article>'+close+'<b>'+dot(r)+esc(r.name_zh+' '+(d?.name_zh||''))+'</b><br><small>'+type(v)+' · '+esc(v.display_name_zh||v.id)+(v.speed==null?'':' · '+Number(v.speed)+' km/h')+'</small><p><strong>'+status+'</strong></p>'

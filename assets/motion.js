@@ -1,15 +1,17 @@
 let historyStats
 try{historyStats=JSON.parse(localStorage.getItem('stationStats-v1'))}catch{}
-const tracker=createPredictor({...campusSeed,...historyStats})
+const tracker=createPredictor({...campusSeed,...historyStats},campusCalibration)
 const bindings=new Map()
 function recordObservations(rows){
  const now=Date.now()/1000
+ const valid=[]
  for(let v of rows){
  let d=route(v.route_id)?.directions.find(d=>d.id===v.route_direction_id)
- tracker.observe(v,d,now)
+ if(tracker.observe(v,d,now))valid.push(v)
  }
  for(let [id,a] of tracker.active)if(now-a.t>180)tracker.active.delete(id)
  try{localStorage.setItem('stationStats-v1',JSON.stringify(tracker.stats))}catch{}
+ return valid
 }
 function movingPoint(v){return tracker.sample(v,Date.now()/1000).pt}
 function followMarker(layer,marker,v,segments){
