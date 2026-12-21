@@ -23,6 +23,7 @@ function animateVehicles(ts){
  requestAnimationFrame(animateVehicles)
  if(document.hidden||ts-frameTime<45)return
  frameTime=ts
+ if(typeof focusCanvas!=='undefined'&&focusCanvas)drawFocusFrame()
  let now=Date.now()/1000
  for(let [layer,group] of bindings){
  if(!m.hasLayer(layer))continue

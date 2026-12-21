@@ -40,7 +40,7 @@ function syncStops(){
 function revertMap(){
  if(streetFailed)return
  if(campusData)renderCampus(...campusData);streetFailed=true;referenceReady=false
- $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);renderLanes();labelMap()
+ $('streets').hidden=true;$('map').classList.remove('over-street');base.addTo(m);renderLanes();labelMap();if(focusId)focusedMap()
 }
 async function streets(){
  try{
@@ -89,7 +89,7 @@ async function streets(){
  gl.addLayer({id:key+'-text',type:'symbol',source:key,minzoom,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':sz,'text-anchor':'top','text-offset':[0,station?1:gate?.6:.3],'text-max-width':station?7:10,'text-padding':3,'symbol-sort-key':['get','rank']},paint:{'text-color':night?'#ebebf5':'#333','text-halo-width':station?2:1,'text-halo-color':night?'#202127':'#fff'}})
  }
  referenceReady=true;sync();renderLanes();labelMap()
- gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible'}})
+ gl.once('idle',()=>{if(!streetFailed){$('map').classList.add('over-street');base.remove();$('streets').style.visibility='visible';if(focusId)focusedMap()}})
  })
  setTimeout(()=>{if(!$('map').classList.contains('over-street'))revertMap()},12000)
  }catch(e){console.warn('map init',e);revertMap()}

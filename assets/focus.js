@@ -2,6 +2,7 @@ const trackLayer=L.layerGroup()
 let focusId='',savedCamera=null,focusBounds=null
 function exitFocus(restore=true){
  if(!focusId)return
+ stopFocusCanvas()
  focusId='';trackLayer.clearLayers().remove()
  document.body.classList.remove('tracking')
  paths.addTo(m);cars.addTo(m)
@@ -46,7 +47,13 @@ function focusedMap(info){
  if(!focusId)return
  const {v,r,d,progress:p}=info||focusData(focusId)
  trackLayer.clearLayers()
- if(!v)return
+ if(!v){stopFocusCanvas();return}
+ if(!streetFailed&&referenceMap&&$('map').classList.contains('over-street')){
+  focusBounds=L.latLngBounds([ll(v)])
+  if(d)focusBounds.extend(L.latLngBounds(directionShape(d).points))
+  startFocusCanvas({v,r,d,p});return
+ }
+ stopFocusCanvas()
  const color=r.color,gray=night?'#848b94':'#92989e'
  let segments;let ext=L.latLngBounds([ll(v)])
  function stroke(line,c,w,dashArray){
@@ -86,4 +93,87 @@ function card(id){
  html+='<button class=on onclick="finishRide();riding=key.slice(1);page(0);size(0)">我已上车</button></article>'
  show(html);panel.scrollTop=scroll
 }
-m.on('moveend',()=>{if(focusId)focusedMap()})
+m.on('moveend',()=>{if(focusId&&!focusCanvas)focusedMap()})
+
+// The overlay shares the GL host's CSS transform during animated zoom.
+// On pinch frames, project every feature with the camera that just rendered.
+let focusCanvas=null,focusScene=null
+function stopFocusCanvas(){
+ if(!focusCanvas)return
+ referenceMap.off('render',drawFocusFrame)
+ focusCanvas.remove()
+ focusCanvas=null
+ focusScene=null
+}
+function startFocusCanvas(scene){
+ focusScene=scene
+ if(!focusCanvas){
+  focusCanvas=document.createElement('canvas')
+  focusCanvas.className='focusCanvas'
+  focusCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1'
+  $('streets').appendChild(focusCanvas)
+  referenceMap.on('render',drawFocusFrame)
+ }
+ drawFocusFrame()
+}
+function drawFocusFrame(){
+ if(!focusScene||!focusCanvas||document.hidden)return
+ const {v,r,d,p}=focusScene
+ const {pt,s}=tracker.sample(v,Date.now()/1000)
+ const width=focusCanvas.clientWidth,height=focusCanvas.clientHeight
+ if(!width||!height)return
+ const scale=Math.min(2,window.devicePixelRatio||1)
+ const w=Math.round(width*scale),h=Math.round(height*scale)
+ if(focusCanvas.width!==w||focusCanvas.height!==h){focusCanvas.width=w;focusCanvas.height=h}
+ const ctx=focusCanvas.getContext('2d')
+ ctx.setTransform(scale,0,0,scale,0,0)
+ ctx.clearRect(0,0,width,height)
+ ctx.lineJoin='round';ctx.lineCap='round'
+ const project=([lat,lng])=>referenceMap.project([lng,lat])
+ const gray=night?'#848b94':'#92989e',ink=r.color
+ function line(points,color,size){
+  ctx.beginPath()
+  points.forEach(({x,y},i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+  ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke()
+ }
+ function tag(text,pos,bg,fg,font,height,minWidth){
+  ctx.font=font
+  const width=Math.max(minWidth,ctx.measureText(text).width+14)
+  const x=pos.x-width/2,y=pos.y-height/2
+  ctx.beginPath()
+  if(ctx.roundRect)ctx.roundRect(x,y,width,height,Math.min(13,height/2))
+  else ctx.rect(x,y,width,height)
+  ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg
+  ctx.fillText(text,pos.x,pos.y)
+ }
+ if(p){
+  const along=s??p.along
+  const ahead=p.shape.section(along,p.shape.length).map(project)
+  line(p.shape.points.map(project),night?'#19273d':'white',9)
+  line(p.shape.section(0,along).map(project),gray,5)
+  line(ahead,ink,5.5)
+  let offset=35
+  for(let i=1;i<ahead.length;i++){
+   const a=ahead[i-1],b=ahead[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+   if(!len)continue
+   for(;offset<=len;offset+=72){
+    const x=a.x+dx*offset/len,y=a.y+dy*offset/len
+    if(x<0||y<0||x>width||y>height)continue
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx))
+    const arrow=[{x:-4,y:-6},{x:3,y:0},{x:-4,y:6}]
+    line(arrow,'white',6);line(arrow,ink,3);ctx.restore()
+   }
+   offset-=len
+  }
+  d.stops.forEach((stop,i)=>{
+   const q=project(ll(stop))
+   ctx.beginPath();ctx.arc(q.x,q.y,i===p.first?7:4,0,Math.PI*2)
+   ctx.fillStyle='white';ctx.fill();ctx.strokeStyle=i<p.first?gray:ink;ctx.lineWidth=2;ctx.stroke()
+   if(i===p.first)tag((english?'Next · ':'下一站 · ')+nameOf(stop.id),{x:q.x,y:q.y-30},night?'#19273d':'white',night?'white':'#142641','bold 13px sans-serif',26,40)
+  })
+ }else if(d){
+  ctx.setLineDash([6,6]);line(directionShape(d).points.map(project),gray,3);ctx.setLineDash([])
+ }
+ tag(r.name_zh.replace(' 路',''),project(pt),r.id.startsWith('k')?'#146da9':'#bd4615','white','bold 16px sans-serif',36,38)
+}
